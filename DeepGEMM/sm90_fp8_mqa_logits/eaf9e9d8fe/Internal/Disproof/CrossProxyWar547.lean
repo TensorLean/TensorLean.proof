@@ -165,6 +165,10 @@ theorem refill_value_execution_valid_issue547 :
   po_irrefl e h := by fin_cases e <;> simp [unfencedWarGraph] at h
   po_trans x y z h1 h2 := by fin_cases x <;> fin_cases y <;> fin_cases z <;> simp [unfencedWarGraph] at h1 h2
   po_same_tid x y h := by fin_cases x <;> fin_cases y <;> simp [unfencedWarGraph] at h ⊢
+  sw_wf x y h := by
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact Or.inl ⟨.cta, .cta, rfl, rfl, rfl, rfl⟩
+    · exact Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)
   rf_total e b hr hb := by
     fin_cases e
     · simp [PTXGraph.touches, PTXGraph.bytesOf, EventInfo.bytesOf, unfencedWarGraph] at hb
