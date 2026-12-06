@@ -1,5 +1,0 @@
-import DeepGEMM.sm90_fp8_paged_mqa_logits.sm90_0fe5864333.Internal.DRF.Certificate
-
-namespace DeepGEMM.sm90_fp8_paged_mqa_logits.sm90_0fe5864333.DataRaceFree
-abbrev main := @DeepGEMM.sm90_fp8_paged_mqa_logits.«0fe5864333».DRF.paged_mqa_drf_cert
-end DeepGEMM.sm90_fp8_paged_mqa_logits.sm90_0fe5864333.DataRaceFree

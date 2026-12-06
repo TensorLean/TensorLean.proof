@@ -1,5 +1,0 @@
-import DeepGEMM.sm90_tf32_hc_prenorm_gemm_impl.sm90_8712158c17.Internal.DRF.Certificate
-
-namespace DeepGEMM.sm90_tf32_hc_prenorm_gemm_impl.sm90_8712158c17.DataRaceFree
-abbrev main := @DeepGEMM.sm90_tf32_hc_prenorm_gemm_impl.«8712158c17».DRF.drf_holds
-end DeepGEMM.sm90_tf32_hc_prenorm_gemm_impl.sm90_8712158c17.DataRaceFree

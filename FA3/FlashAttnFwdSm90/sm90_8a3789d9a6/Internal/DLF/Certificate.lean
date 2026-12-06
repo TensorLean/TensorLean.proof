@@ -2355,7 +2355,7 @@ def matchOp (ctx : ACtx) (op : SyncOpSym) (numT : SymTerm) (tpl : ActTpl) : Bool
   match op, tpl with
   | .barSyncAt id _, .barSync id' num => id == id' && num.isExact && evalAC ctx numT == some num
   | .barArrive id _, .barArrive id' num => id == id' && num.isExact && evalAC ctx numT == some num
-  | .mbarArrive b c _, .mbarArrive b' amt num =>
+  | .mbarArrive b c _ _, .mbarArrive b' amt num =>
     b == b' && amt ≥ 1 && num.isExact && evalAC ctx c == some (.const amt) && evalAC ctx numT == some num
   | .mbarWaitParity b parT, .mbarWaitP b' par num =>
     b == b' && num.isExact &&
@@ -3025,7 +3025,7 @@ theorem matchOp_sound {P : FwdParams} {k m tid : Nat} {M₀ : Mem ℝ} {ctx : AC
     (match op with
       | .barSync id _ => ([(.contrib (barObjId id) 1, 0, true)], [])
       | .barArrive id _ => ([(.contrib (barObjId id) 1, nVal, false)], [])
-      | .mbarArrive b c _ => ([(.contrib (mbarObjId b) (max 1 ((ev env M₀ c).getD 1).toNat), nVal, false)], [])
+      | .mbarArrive b c _ _ => ([(.contrib (mbarObjId b) (max 1 ((ev env M₀ c).getD 1).toNat), nVal, false)], [])
       | .mbarExpectTx _ _ => ([], [])
       | .mbarWaitParity b par => ([(.waitParity (mbarObjId b) ((((ev env M₀ par).getD 0) % 2).toNat), nVal, false)], [])
       | .tmaLoad b bytesTerm =>
@@ -3047,7 +3047,7 @@ theorem matchOp_sound {P : FwdParams} {k m tid : Nat} {M₀ : Mem ℝ} {ctx : AC
         let bytes := max 1 ((ev env M₀ bytesTerm).getD 1).toNat
         ([(.contrib (copyObjId (2 * sl)) 1, 0, false)],
          [[(.waitParity (copyObjId (2 * sl)) 0, 0), (.contrib (mbarObjId b) bytes, nVal)]])
-      | .mbarArriveDyn mTerm c _ => ([(.contrib (mbarObjId ((ev env M₀ mTerm).getD 0).toNat) (max 1 ((ev env M₀ c).getD 1).toNat), nVal, false)], [])
+      | .mbarArriveDyn mTerm c _ _ => ([(.contrib (mbarObjId ((ev env M₀ mTerm).getD 0).toNat) (max 1 ((ev env M₀ c).getD 1).toNat), nVal, false)], [])
       | .mbarWaitParityDyn mTerm par => ([(.waitParity (mbarObjId ((ev env M₀ mTerm).getD 0).toNat) ((((ev env M₀ par).getD 0) % 2).toNat), nVal, false)], [])
       | .tmaLoadDyn mTerm slotTerm bytesTerm =>
         let b := ((ev env M₀ mTerm).getD 0).toNat

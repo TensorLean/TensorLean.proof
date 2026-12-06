@@ -12244,6 +12244,23 @@ def summary : DrfSummary :=
     writerDomain := [] }
   ]
     cutLines := []
-    cutFacts := [] }
+    cutFacts := []
+    proxyFences := [
+    { site := 919, group := 4, guard := t198, iters := [(0, t102)], syncPath := [14, 54], syncOrder := 1354 },
+    { site := 1112, group := 4, guard := t198, iters := [(0, t102)], syncPath := [14, 91], syncOrder := 1547 },
+    { site := 1672, group := 4, guard := t708, syncPath := [16], syncOrder := 1888 },
+    { site := 919, group := 5, guard := t958, iters := [(0, t102)], syncPath := [13, 54], syncOrder := 1354 },
+    { site := 1112, group := 5, guard := t958, iters := [(0, t102)], syncPath := [13, 91], syncOrder := 1547 },
+    { site := 1672, group := 5, guard := t959, syncPath := [15], syncOrder := 1888 },
+    { site := 919, group := 6, guard := t961, iters := [(0, t102)], syncPath := [14, 54], syncOrder := 1354 },
+    { site := 1112, group := 6, guard := t961, iters := [(0, t102)], syncPath := [14, 91], syncOrder := 1547 },
+    { site := 1672, group := 6, guard := t962, syncPath := [16], syncOrder := 1888 },
+    { site := 919, group := 7, guard := t966, iters := [(0, t102)], syncPath := [13, 54], syncOrder := 1354 },
+    { site := 1112, group := 7, guard := t966, iters := [(0, t102)], syncPath := [13, 91], syncOrder := 1547 },
+    { site := 1672, group := 7, guard := t967, syncPath := [15], syncOrder := 1888 },
+    { site := 919, group := 8, guard := t969, iters := [(0, t102)], syncPath := [13, 54], syncOrder := 1354 },
+    { site := 1112, group := 8, guard := t969, iters := [(0, t102)], syncPath := [13, 91], syncOrder := 1547 },
+    { site := 1672, group := 8, guard := t970, syncPath := [15], syncOrder := 1888 }
+  ] }
 
 end FA_3.FlashAttnBwdSm90.«0fb4469546».DRF

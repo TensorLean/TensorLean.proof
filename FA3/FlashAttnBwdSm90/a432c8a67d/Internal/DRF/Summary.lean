@@ -1475,6 +1475,8 @@ private def t1456 : SymTerm := SymTerm.app2 (Fn2.ibin (IBin.mulLo) { basic := Ba
 private def t1457 : SymTerm := SymTerm.app2 (Fn2.ibin (IBin.mulLo) { basic := Basic.u, width := Width.w64 }) (t1445) (SymTerm.app2 (Fn2.ibin (IBin.mulLo) { basic := Basic.u, width := Width.w64 }) (SymTerm.app2 (Fn2.ibin (IBin.div) { basic := Basic.u, width := Width.w64 }) (SymTerm.var (Var.tmapStride 1216 2)) (SymTerm.const 2)) (SymTerm.const 2))
 private def t1458 : SymTerm := SymTerm.app2 (Fn2.ibin (IBin.mulLo) { basic := Basic.u, width := Width.w64 }) (t1447) (SymTerm.app2 (Fn2.ibin (IBin.mulLo) { basic := Basic.u, width := Width.w64 }) (SymTerm.app2 (Fn2.ibin (IBin.div) { basic := Basic.u, width := Width.w64 }) (SymTerm.var (Var.tmapStride 1216 3)) (SymTerm.const 2)) (SymTerm.const 2))
 
+private def pf_t0 : SymTerm := SymTerm.app1 (Fn1.pnot) (t24)
+
 def summary : DrfSummary :=
   { ntid := 384
     params := [(1720, Width.w32), (1732, Width.w32), (1744, Width.w32), (1748, Width.w32), (1752, Width.w32), (1768, Width.w32), (1736, Width.w32), (1740, Width.w32), (1756, Width.w32), (1760, Width.w32), (1764, Width.w32), (1724, Width.w32), (1728, Width.w32), (0, Width.w32), (16, Width.w32), (972, Width.w32), (896, Width.w64), (928, Width.w64), (920, Width.w64), (936, Width.w64), (952, Width.w64), (944, Width.w64), (104, Width.w32), (108, Width.w32), (112, Width.w32), (64, Width.w64), (96, Width.w64), (88, Width.w64), (1100, Width.w32), (1096, Width.w32), (1088, Width.w64), (1120, Width.w64), (1128, Width.w64), (1112, Width.w64), (1148, Width.w32), (1136, Width.w64), (1168, Width.w64), (1176, Width.w64), (1160, Width.w64), (1000, Width.w64)]
@@ -13736,6 +13738,23 @@ def summary : DrfSummary :=
     writerDomain := [] }
   ]
     cutLines := []
-    cutFacts := [] }
+    cutFacts := []
+    proxyFences := [
+    { site := 1091, group := 4, guard := t218, iters := [(0, t122)], syncPath := [14, 52], syncOrder := 1549 },
+    { site := 1259, group := 4, guard := t218, iters := [(0, t122)], syncPath := [14, 87], syncOrder := 1717 },
+    { site := 1675, group := 4, guard := t665, syncPath := [16], syncOrder := 2113 },
+    { site := 1091, group := 5, guard := t907, iters := [(0, t122)], syncPath := [13, 52], syncOrder := 1549 },
+    { site := 1259, group := 5, guard := t907, iters := [(0, t122)], syncPath := [13, 87], syncOrder := 1717 },
+    { site := 1675, group := 5, guard := t908, syncPath := [15], syncOrder := 2113 },
+    { site := 1091, group := 6, guard := t910, iters := [(0, t122)], syncPath := [14, 52], syncOrder := 1549 },
+    { site := 1259, group := 6, guard := t910, iters := [(0, t122)], syncPath := [14, 87], syncOrder := 1717 },
+    { site := 1675, group := 6, guard := t911, syncPath := [16], syncOrder := 2113 },
+    { site := 1091, group := 7, guard := t915, iters := [(0, t122)], syncPath := [13, 52], syncOrder := 1549 },
+    { site := 1259, group := 7, guard := t915, iters := [(0, t122)], syncPath := [13, 87], syncOrder := 1717 },
+    { site := 1675, group := 7, guard := t916, syncPath := [15], syncOrder := 2113 },
+    { site := 1091, group := 8, guard := t918, iters := [(0, t122)], syncPath := [13, 52], syncOrder := 1549 },
+    { site := 1259, group := 8, guard := t918, iters := [(0, t122)], syncPath := [13, 87], syncOrder := 1717 },
+    { site := 1675, group := 8, guard := t919, syncPath := [15], syncOrder := 2113 }
+  ] }
 
 end FA_3.FlashAttnBwdSm90.«a432c8a67d».DRF

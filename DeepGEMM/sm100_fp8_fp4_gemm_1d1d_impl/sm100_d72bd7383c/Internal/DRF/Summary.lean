@@ -658,6 +658,8 @@ private def t639 : SymTerm := SymTerm.app2 (Fn2.pbin (PBin.and)) (SymTerm.app2 (
 private def t640 : SymTerm := SymTerm.app2 (Fn2.pbin (PBin.or)) (t625) (t639)
 private def t641 : SymTerm := SymTerm.app2 (Fn2.pbin (PBin.or)) (t628) (t639)
 
+private def pf_t0 : SymTerm := SymTerm.app2 (Fn2.pbin (PBin.and)) (t2) (t438)
+
 def summary : DrfSummary :=
   { ntid := 256
     params := [(8, Width.w32)]
@@ -5057,6 +5059,26 @@ def summary : DrfSummary :=
     t638,
     t640,
     t641
+  ]
+    proxyFences := [
+    { site := 764, group := 4, guard := pf_t0, iters := [(0, t6), (1, SymTerm.const 16)], syncPath := [3, 0, 4], syncOrder := 156 },
+    { site := 782, group := 4, guard := pf_t0, iters := [(0, t6), (1, SymTerm.const 16)], syncPath := [3, 0, 6], syncOrder := 172 },
+    { site := 950, group := 6, guard := t528, iters := [(0, t380)], syncPath := [2, 3], syncOrder := 1258 },
+    { site := 1023, group := 6, guard := t528, iters := [(0, t380)], syncPath := [2, 7], syncOrder := 1328 },
+    { site := 1081, group := 6, guard := t528, iters := [(0, t380)], syncPath := [2, 11], syncOrder := 1383 },
+    { site := 1138, group := 6, guard := t528, iters := [(0, t380)], syncPath := [2, 15], syncOrder := 1437 },
+    { site := 1195, group := 6, guard := t528, iters := [(0, t380)], syncPath := [2, 19], syncOrder := 1491 },
+    { site := 1252, group := 6, guard := t528, iters := [(0, t380)], syncPath := [2, 23], syncOrder := 1545 },
+    { site := 1310, group := 6, guard := t528, iters := [(0, t380)], syncPath := [2, 27], syncOrder := 1600 },
+    { site := 1373, group := 6, guard := t528, iters := [(0, t380)], syncPath := [2, 32], syncOrder := 1660 },
+    { site := 950, group := 7, guard := t559, iters := [(0, t380)], syncPath := [2, 3], syncOrder := 1258 },
+    { site := 1023, group := 7, guard := t559, iters := [(0, t380)], syncPath := [2, 6], syncOrder := 1328 },
+    { site := 1081, group := 7, guard := t559, iters := [(0, t380)], syncPath := [2, 9], syncOrder := 1383 },
+    { site := 1138, group := 7, guard := t559, iters := [(0, t380)], syncPath := [2, 12], syncOrder := 1437 },
+    { site := 1195, group := 7, guard := t559, iters := [(0, t380)], syncPath := [2, 15], syncOrder := 1491 },
+    { site := 1252, group := 7, guard := t559, iters := [(0, t380)], syncPath := [2, 18], syncOrder := 1545 },
+    { site := 1310, group := 7, guard := t559, iters := [(0, t380)], syncPath := [2, 21], syncOrder := 1600 },
+    { site := 1373, group := 7, guard := t559, iters := [(0, t380)], syncPath := [2, 25], syncOrder := 1660 }
   ] }
 
 end DeepGEMM.sm100_fp8_fp4_gemm_1d1d_impl.«sm100_d72bd7383c».DRF

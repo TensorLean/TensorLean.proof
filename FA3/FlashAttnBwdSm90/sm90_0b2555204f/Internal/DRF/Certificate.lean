@@ -57,13 +57,13 @@ theorem shared_drf :
   cases ha₁ : summary.sharedAccesses[i]? with | none => trivial | some a₁ =>
   cases ha₂ : summary.sharedAccesses[j]? with | none => trivial | some a₂ =>
   intro hwr L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
-  have ⟨hE, hN, hG1, _, _, _⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
+  have ⟨hE, _, _, _, _, hW⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
   have htm := htmaps_of_checkTmapValsLaid (cid := cid) (cuts := cuts) hSafe.2.2.2.1 tmap_vals_laid
   dsimp only [LoweredSpec.of, MemSpec.of, memSpec, CUDA.flash_attention_3.src.hopper.flash_bwd_kernel_sm90.FlashAttnBwdSm90_spec] at hpre
   have h20 := eval_of_getElem?_holds hpre.2 (k := 20) rfl
   have h31 := eval_of_getElem?_holds hpre.2 (k := 31) rfl
   have hParam0 := param_w32_bounds_of_holds (off := 0) hL.2.2.2.2.2 h20 h31 (by decide +kernel)
-  exact nonCausalMagicDiv80_trackedSharedDRF_at htm (by have := hL.2.2.2.2.1; have := hcid.2.2; omega) hParam0 hE hN hG1 chkAllDrf
+  exact nonCausalMagicDiv80_trackedSharedDRF_at htm (by have := hL.2.2.2.2.1; have := hcid.2.2; omega) hParam0 hE hW chkAllDrf
     i hi j hj hij a₁ a₂ ha₁ ha₂ hwr
 
 private theorem global_writes_checked :

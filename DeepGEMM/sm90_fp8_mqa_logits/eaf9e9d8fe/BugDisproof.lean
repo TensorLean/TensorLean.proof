@@ -1,3 +1,7 @@
 import DeepGEMM.sm90_fp8_mqa_logits.eaf9e9d8fe.Internal.Disproof.Disproof
+import DeepGEMM.sm90_fp8_mqa_logits.eaf9e9d8fe.Internal.Disproof.CrossProxyWar547
 
 #check @DeepGEMM.sm90_fp8_mqa_logits.eaf9e9d8fe.Disproof.overread_inf_scale_poisons_zero_score_nan
+#check @DeepGEMM.sm90_fp8_mqa_logits.eaf9e9d8fe.Disproof.ptx_unfenced_cross_proxy_war_issue547
+#check @DeepGEMM.sm90_fp8_mqa_logits.eaf9e9d8fe.Disproof.refill_value_execution_valid_issue547
+#check @DeepGEMM.sm90_fp8_mqa_logits.eaf9e9d8fe.Disproof.unfenced_not_drf_cond_issue547

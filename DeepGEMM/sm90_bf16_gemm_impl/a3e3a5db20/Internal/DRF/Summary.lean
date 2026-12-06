@@ -4558,6 +4558,12 @@ def summary : DrfSummary :=
     writerDomain := [] }
   ]
     cutLines := []
-    cutFacts := [] }
+    cutFacts := []
+    proxyFences := [
+    { site := 700, group := 0, guard := t267, iters := [(0, t5)], syncPath := [6, 2], syncOrder := 657 },
+    { site := 700, group := 1, guard := t446, iters := [(0, t5)], syncPath := [6, 2], syncOrder := 657 },
+    { site := 700, group := 2, guard := t448, iters := [(0, t5)], syncPath := [6, 2], syncOrder := 657 },
+    { site := 700, group := 3, guard := t449, iters := [(0, t5)], syncPath := [6, 2], syncOrder := 657 }
+  ] }
 
 end DeepGEMM.sm90_bf16_gemm_impl.«a3e3a5db20».DRF

@@ -30,7 +30,7 @@ python3 proofs/tools/verify.py --build
 
 ## Kernels
 
-Verified instances: 174 · Bug disproofs: 30
+Verified instances: 169 · Bug disproofs: 33
 
 | Library | Kernel | Verified | Bug Disproofs |
 |---|---|---:|---:|
@@ -63,10 +63,10 @@ Verified instances: 174 · Bug disproofs: 30
 | DeepGEMM | [sm100_tf32_hc_prenorm_gemm_impl](DeepGEMM/sm100_tf32_hc_prenorm_gemm_impl) | 1 | — |
 | DeepGEMM | [sm90_bf16_gemm_impl](DeepGEMM/sm90_bf16_gemm_impl) | 3 | 1 |
 | DeepGEMM | [sm90_bmn_bnk_mn_gemm_impl](DeepGEMM/sm90_bmn_bnk_mn_gemm_impl) | 1 | — |
-| DeepGEMM | [sm90_fp8_gemm_1d1d_impl](DeepGEMM/sm90_fp8_gemm_1d1d_impl) | 1 | — |
-| DeepGEMM | [sm90_fp8_gemm_1d2d_impl](DeepGEMM/sm90_fp8_gemm_1d2d_impl) | 1 | 2 |
-| DeepGEMM | [sm90_fp8_mqa_logits](DeepGEMM/sm90_fp8_mqa_logits) | 1 | 1 |
-| DeepGEMM | [sm90_fp8_paged_mqa_logits](DeepGEMM/sm90_fp8_paged_mqa_logits) | 1 | 1 |
-| DeepGEMM | [sm90_tf32_hc_prenorm_gemm_impl](DeepGEMM/sm90_tf32_hc_prenorm_gemm_impl) | 1 | — |
+| DeepGEMM | [sm90_fp8_gemm_1d1d_impl](DeepGEMM/sm90_fp8_gemm_1d1d_impl) | — | 1 |
+| DeepGEMM | [sm90_fp8_gemm_1d2d_impl](DeepGEMM/sm90_fp8_gemm_1d2d_impl) | — | 3 |
+| DeepGEMM | [sm90_fp8_mqa_logits](DeepGEMM/sm90_fp8_mqa_logits) | — | 1 |
+| DeepGEMM | [sm90_fp8_paged_mqa_logits](DeepGEMM/sm90_fp8_paged_mqa_logits) | — | 1 |
+| DeepGEMM | [sm90_tf32_hc_prenorm_gemm_impl](DeepGEMM/sm90_tf32_hc_prenorm_gemm_impl) | — | 1 |
 | DeepGEMM | [transpose_and_pack_fp32_into_ue8m0](DeepGEMM/transpose_and_pack_fp32_into_ue8m0) | 2 | 2 |
 | DeepGEMM | [transpose_fp32](DeepGEMM/transpose_fp32) | 2 | 2 |

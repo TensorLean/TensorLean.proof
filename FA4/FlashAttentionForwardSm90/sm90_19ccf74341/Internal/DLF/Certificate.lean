@@ -2293,7 +2293,7 @@ private def toSimpleOp : SyncItemSummary → SimpleOp
   | .op _ _ guard (.barSyncNum id _) num => if isConst1 guard then .barSync id num else .other
   | .op _ _ guard (.barArrive id _) num => if isConst1 guard then .barArrive id num else .other
   | .op _ _ guard (.mbarWaitParity b par) _ => .mbarWait b guard par
-  | .op _ _ guard (.mbarArrive b c _) num => if isConst1 c then .mbarArrive b guard num else .other
+  | .op _ _ guard (.mbarArrive b c _ _) num => if isConst1 c then .mbarArrive b guard num else .other
   | .op _ _ guard (.tmaLoad b bt) num => .tmaLoad b guard bt num
   | .op _ _ guard (.wgIssue wg) _ => if isConst1 guard then .wgIssue wg else .other
   | .op _ _ guard (.wgCommit wg) _ => if isConst1 guard then .wgCommit wg else .other
@@ -2436,7 +2436,7 @@ private theorem evalItemsDyn_cons_op {tid : Nat} {env : Var → Option (Val ℝ)
              ([(.contrib o 1, nVal), (.waitRound o, nVal)], [], st)
            | .barArrive id _ =>
              ([(.contrib (barObjId id) 1, nVal)], [], st)
-           | .mbarArrive b c _ =>
+           | .mbarArrive b c _ _ =>
              let amt := ((evalInt envI M₀ c).getD 1).toNat
              ([(.contrib (mbarObjId b) (max 1 amt), nVal)], [], st)
            | .mbarExpectTx _ _ => ([], [], st)
@@ -2486,7 +2486,7 @@ private theorem evalItemsDyn_cons_op {tid : Nat} {env : Var → Option (Val ℝ)
         · next hg => have := isConst1_eq hg; subst this; simp [isConst1, evalSimpleOp, evalInt_const]
         · cases hok
       | mbarWaitParity b par => rfl
-      | mbarArrive b c tx =>
+      | mbarArrive b c tx _ =>
         simp only [toSimpleOp] at hok ⊢; split at hok
         · next hc =>
           have := isConst1_eq hc; subst this
@@ -2508,7 +2508,7 @@ private theorem evalItemsDyn_cons_op {tid : Nat} {env : Var → Option (Val ℝ)
         · cases hok
       | barSync _ _ | mbarExpectTx _ _ | warpCollective _ _
       | barSyncAt _ _ | cpIssue _ _ | cpWait _ | tmaLoadAt _ _ _
-      | mbarArriveDyn _ _ _ | mbarWaitParityDyn _ _ | tmaLoadDyn _ _ _ =>
+      | mbarArriveDyn _ _ _ _ | mbarWaitParityDyn _ _ | tmaLoadDyn _ _ _ =>
         simp [toSimpleOp, simpleOpOk] at hok
     exact congrArg (fun cur =>
       let (rA, rC, st2) := evalItemsDyn tid env M₀ iters cur.2.2 rest

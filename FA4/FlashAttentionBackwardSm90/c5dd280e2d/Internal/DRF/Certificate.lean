@@ -1,5 +1,6 @@
 import FA4.FlashAttentionBackwardSm90.c5dd280e2d.Internal.DRF.Summary
 import FA4.FlashAttentionBackwardSm90.c5dd280e2d.Internal.DLF.Certificate
+import Reconstruct.DlfDrf.ProofTrack
 
 /-! Standalone, release-clean (`ProofCore`-only, zero `Check`, zero `HB`, zero SMT,
 zero `sorryAx`, zero `native_decide`) Data-Race-Freedom & DRF-SC certificate for Hopper
@@ -3578,7 +3579,7 @@ private def consGroupSpec (off : Nat) (wg : Nat) (gStr gLoop gEpi : SymTerm) (a 
     a.guard = gLoop ∧ a.addr = sLSEAddrTerm (off - 16) ∧ a.iters = [(0, t43)] ∧
     { obj := 0, isContrib := false, num := t20, cond := t50 } ∈ a.epoch.syncStarts ∧
     { obj := 40, isContrib := false, num := t135, cond := t52 } ∈ a.epoch.syncStarts ∧
-    { obj := 2, isContrib := true, num := t71, perWarp := true } ∈ a.epoch.syncEnds
+    { obj := 26, isContrib := true, num := .var (.iter 0), proxyFenced := true } ∈ a.epoch.syncEnds
   else if off < 42 then
     if off % 2 = 0 then
       -- sV WGMMA read
@@ -3599,7 +3600,7 @@ private def consGroupSpec (off : Nat) (wg : Nat) (gStr gLoop gEpi : SymTerm) (a 
     a.guard = gLoop ∧ a.addr = sdPsumAddrTerm (off - 42) ∧ a.iters = [(0, t43)] ∧
     { obj := 160, isContrib := false, num := t20, cond := t69 } ∈ a.epoch.syncStarts ∧
     { obj := 200, isContrib := false, num := t135, cond := t70 } ∈ a.epoch.syncStarts ∧
-    { obj := 2, isContrib := true, num := t81, perWarp := true } ∈ a.epoch.syncEnds
+    { obj := 26, isContrib := true, num := .var (.iter 0), proxyFenced := true } ∈ a.epoch.syncEnds
   else if off < 57 then
     -- sdS write
     a.write = true ∧ a.async = false ∧ a.bytes = 2 ∧ a.parts = 8 ∧
@@ -3815,7 +3816,7 @@ private theorem spec_chunk0 :
 
 private theorem spec_chunk1 :
     AllSharedSpecN 18 ((summary.sharedAccesses.drop 18).take 56) := by
-  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, trivial⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, trivial⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
 
 private theorem spec_chunk2 :
     AllSharedSpecN 74 ((summary.sharedAccesses.drop 74).take 55) := by
@@ -3823,7 +3824,7 @@ private theorem spec_chunk2 :
 
 private theorem spec_chunk3 :
     AllSharedSpecN 129 ((summary.sharedAccesses.drop 129).take 56) := by
-  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, trivial⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, trivial⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
 
 private theorem spec_chunk4 :
     AllSharedSpecN 185 ((summary.sharedAccesses.drop 185).take 55) := by
@@ -3831,7 +3832,7 @@ private theorem spec_chunk4 :
 
 private theorem spec_chunk5 :
     AllSharedSpecN 240 ((summary.sharedAccesses.drop 240).take 55) := by
-  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, trivial⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))⟩, trivial⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
 
 private theorem spec_chunk6 :
     AllSharedSpecN 295 ((summary.sharedAccesses.drop 295).take 54) := by
@@ -3839,7 +3840,7 @@ private theorem spec_chunk6 :
 
 private theorem spec_chunk7 :
     AllSharedSpecN 349 ((summary.sharedAccesses.drop 349).take 55) := by
-  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, trivial⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.tail _ (List.Mem.head _), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Mem.head _, List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))⟩, trivial⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
 
 private theorem spec_chunk8 :
     AllSharedSpecN 404 ((summary.sharedAccesses.drop 404).take 54) := by
@@ -3898,6 +3899,259 @@ private def consGroupBase (t : Nat) : Nat :=
   if t < 256 then (if t % 32 = 0 then 18 else 129)
   else (if t % 32 = 0 then 240 else 349)
 
+private theorem allMbarRel_dlf : DrfSummary.allMbarArrivesReleasing DLF.summary = true := by
+  simp [DrfSummary.allMbarArrivesReleasing, DLF.summary, DrfSummary.itemsAllMbarArrivesReleasing]
+
+private theorem evalItemsDyn_no_waitRound_mbar (tid : Nat) (env : Var → Option (Val ℝ)) (M₀ : Mem ℝ) :
+    ∀ (items : List SyncItemSummary) (iters : List (Nat × Nat)) (st : DlfSummary.DynEvalState),
+      (∀ p ∈ (DlfSummary.evalItemsDyn tid env M₀ iters st items).1, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) ∧
+      (∀ cp ∈ (DlfSummary.evalItemsDyn tid env M₀ iters st items).2.1, ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0)
+  | [], _, _ => by simp [DlfSummary.evalItemsDyn]
+  | item :: rest, iters, st => by
+    have hcur : ∀ (a : List (SyncAct × ℤ)) (c : List (List (SyncAct × ℤ))) (st1 : DlfSummary.DynEvalState),
+        (∀ p ∈ a, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) →
+        (∀ cp ∈ c, ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) →
+        (∀ p ∈ (a ++ (DlfSummary.evalItemsDyn tid env M₀ iters st1 rest).1), ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) ∧
+        (∀ cp ∈ (c ++ (DlfSummary.evalItemsDyn tid env M₀ iters st1 rest).2.1), ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) := by
+      intro a c st1 ha hc
+      have hrest := evalItemsDyn_no_waitRound_mbar tid env M₀ rest iters st1
+      exact ⟨fun p hp o ho => by rcases List.mem_append.mp hp with h1 | h2; exact ha p h1 o ho; exact hrest.1 p h2 o ho,
+        fun cp hcp p hp o ho => by rcases List.mem_append.mp hcp with h1 | h2; exact hc cp h1 p hp o ho; exact hrest.2 cp h2 p hp o ho⟩
+    unfold DlfSummary.evalItemsDyn
+    dsimp only
+    cases item with
+    | op _ _ guard op numTerm =>
+      dsimp only
+      split_ifs
+      · exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+      · cases op with
+        | barSync id _ =>
+          exact hcur _ _ _ (fun p hp o ho => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; cases ho; cases ho; simp [barObjId]) (fun _ h => by cases h)
+        | barSyncNum id _ =>
+          exact hcur _ _ _ (fun p hp o ho => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; cases ho; cases ho; simp [barObjId]) (fun _ h => by cases h)
+        | warpSyncNum objIdx _ =>
+          exact hcur _ _ _ (fun p hp o ho => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; cases ho; cases ho; simp [warpObjId]) (fun _ h => by cases h)
+        | barArrive _ _ | mbarArrive _ _ _ _ | mbarWaitParity _ _ | wgIssue _ =>
+          exact hcur _ _ _ (fun p hp o ho => by simp at hp; rcases hp with rfl; cases ho) (fun _ h => by cases h)
+        | mbarExpectTx _ _ | wgCommit _ =>
+          exact hcur [] [] _ (fun _ h => by cases h) (fun _ h => by cases h)
+        | tmaLoad b bt =>
+          exact hcur _ _ _ (fun p hp o ho => by simp at hp; rcases hp with rfl; cases ho)
+            (fun cp hcp p hp o ho => by simp at hcp; subst hcp; simp at hp; rcases hp with rfl | rfl <;> cases ho)
+        | wgWait w keep =>
+          dsimp only
+          cases ((st.wgCommits.lookup w).getD [])[keep]? with
+          | none => exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+          | some m =>
+            dsimp only
+            split_ifs
+            · exact hcur _ _ _ (fun p hp o ho => by simp at hp; rcases hp with rfl; cases ho) (fun _ h => by cases h)
+            · exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+        | warpCollective _ _ | barSyncAt _ _ | cpIssue _ _ | cpWait _ | tmaLoadAt _ _ _
+        | mbarArriveDyn _ _ _ _ | mbarWaitParityDyn _ _ | tmaLoadDyn _ _ _ =>
+          exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+    | loop depth _ _ guard trips _ body =>
+      dsimp only
+      split_ifs
+      · exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+      · have hfold : ∀ (ks : List Nat) (acc : List (SyncAct × ℤ) × List (List (SyncAct × ℤ)) × DlfSummary.DynEvalState),
+            (∀ p ∈ acc.1, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) →
+            (∀ cp ∈ acc.2.1, ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) →
+            let res := ks.foldl (init := acc) fun (aAcc, cAcc, stAcc) k =>
+              let (bA, bC, stNext) := DlfSummary.evalItemsDyn tid env M₀ ((depth, k) :: iters) stAcc body
+              (aAcc ++ bA, cAcc ++ bC, stNext)
+            (∀ p ∈ res.1, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) ∧
+            (∀ cp ∈ res.2.1, ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) := by
+          intro ks
+          induction ks with
+          | nil => intro acc ha hc; exact ⟨ha, hc⟩
+          | cons k ks ih =>
+            intro acc ha hc
+            have hb := evalItemsDyn_no_waitRound_mbar tid env M₀ body ((depth, k) :: iters) acc.2.2
+            exact ih _
+              (fun p hp o ho => by rcases List.mem_append.mp hp with h1 | h2; exact ha p h1 o ho; exact hb.1 p h2 o ho)
+              (fun cp hcp p hp o ho => by rcases List.mem_append.mp hcp with h1 | h2; exact hc cp h1 p hp o ho; exact hb.2 cp h2 p hp o ho)
+        have hf := hfold (List.range ((evalInt (iterListEnv env iters) M₀ trips).getD 0).toNat) ([], [], st)
+          (fun _ h => by cases h) (fun _ h => by cases h)
+        exact hcur _ _ _ hf.1 hf.2
+
+private theorem no_waitRound_mbar_dlf {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3}
+    {w : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)} {o : Nat}
+    (ho : o % 5 = 0) (hact : (DLF.summary.syncModel L cid M₀ cuts).act w.1 w.2 = some (.waitRound o)) : False := by
+  have hmem : ∃ n, (.waitRound o, n) ∈ (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[w.1.1]'w.1.2 := by
+    unfold DlfSummary.syncModel SyncModel.act at hact
+    rw [List.getElem?_map] at hact
+    cases hg : ((DLF.summary.allEvaluatedThreads L cid M₀ cuts)[w.1.1]'w.1.2)[w.2]? with
+    | none => rw [hg] at hact; cases hact
+    | some p =>
+      rw [hg, Option.map_some, Option.some.injEq] at hact
+      exact ⟨p.2, by rw [← hact]; exact List.mem_of_getElem? hg⟩
+  obtain ⟨n, hn⟩ := hmem
+  have hthMem : (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[w.1.1]'w.1.2 ∈
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts).toList := Array.getElem_mem_toList w.1.2
+  have hthList : (DLF.summary.allEvaluatedThreads L cid M₀ cuts).toList =
+      ((List.range DLF.summary.ntid).map (DLF.summary.evalCtaThread L cid M₀ cuts)).map (·.1.1) ++
+      ((List.range DLF.summary.ntid).map (DLF.summary.evalCtaThread L cid M₀ cuts)).flatMap (·.2) := rfl
+  rw [hthList] at hthMem
+  simp only [List.mem_append, List.mem_map, List.mem_flatMap] at hthMem
+  rcases hthMem with ⟨_, ⟨t, _, rfl⟩, heq⟩ | ⟨_, ⟨t, _, rfl⟩, hcp⟩
+  · rw [← heq] at hn
+    unfold DlfSummary.evalCtaThread at hn
+    simp only [show DLF.summary.dynamicCopyWg = true by rfl, ↓reduceIte] at hn
+    cases hfind : DLF.summary.groups.find? (fun g => g.threads.contains t) with
+    | none => rw [hfind] at hn; cases hn
+    | some g =>
+      rw [hfind] at hn
+      exact (evalItemsDyn_no_waitRound_mbar t (cutThreadEnv cuts L cid t) M₀ g.items [] {}).1 _ hn o rfl ho
+  · unfold DlfSummary.evalCtaThread at hcp
+    simp only [show DLF.summary.dynamicCopyWg = true by rfl, ↓reduceIte] at hcp
+    cases hfind : DLF.summary.groups.find? (fun g => g.threads.contains t) with
+    | none => rw [hfind] at hcp; cases hcp
+    | some g =>
+      rw [hfind] at hcp
+      exact (evalItemsDyn_no_waitRound_mbar t (cutThreadEnv cuts L cid t) M₀ g.items [] {}).2 _ hcp _ hn o rfl ho
+
+private theorem cta_of_waitObj_noncopy {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3} {n : Nat}
+    (hths : ∀ (t : Nat) (ht : t < (DLF.summary.allEvaluatedThreads L cid M₀ cuts).size),
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t]'ht = DLF.stripRank (DLF.threadProg n t))
+    {e : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)} {o : Nat}
+    (hw : (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some o) (hnc : o % 5 ≠ 2) :
+    e.1.1 < 384 := by
+  rcases e with ⟨t, idx⟩
+  by_contra hge
+  dsimp only at hge
+  have hact : (DLF.summary.syncModel L cid M₀ cuts).act t idx =
+      ((DLF.threadProg n t.1)[idx]?.map (·.1)) := by
+    simp only [DlfSummary.syncModel, SyncModel.act, hths t.1 t.2, DLF.stripRank, List.getElem?_map]
+    cases (DLF.threadProg n t.1)[idx]? <;> rfl
+  have htp : DLF.threadProg n t.1 = DLF.copyProg (t.1 - 384) := by
+    unfold DLF.threadProg
+    simp only [show t.1 ≠ 0 by omega, show ¬(t.1 < 32) by omega, show ¬(t.1 < 64) by omega,
+      show ¬(t.1 < 128) by omega, show ¬(t.1 < 256) by omega, show ¬(t.1 < 384) by omega, ↓reduceIte]
+  rw [htp] at hact
+  unfold DLF.copyProg at hact
+  split_ifs at hact <;> (try dsimp only at hact) <;> (try split_ifs at hact) <;> (
+    cases idx with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.map_some] at hact
+      simp only [SyncModel.waitObj?, SyncModel.actAt, hact, Option.some.injEq] at hw
+      rw [← hw] at hnc; simp [copyObjId] at hnc
+    | succ k =>
+      cases k with
+      | zero =>
+        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some] at hact
+        simp only [SyncModel.waitObj?, SyncModel.actAt, hact] at hw; cases hw
+      | succ k' =>
+        simp only [List.getElem?_cons_succ, List.getElem?_nil, Option.map_none] at hact
+        simp only [SyncModel.waitObj?, SyncModel.actAt, hact] at hw; cases hw)
+
+private theorem beforeWhen_of_sameThread_before {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3} {n : Nat}
+    (hths : ∀ (t : Nat) (ht : t < (DLF.summary.allEvaluatedThreads L cid M₀ cuts).size),
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t]'ht = DLF.stripRank (DLF.threadProg n t))
+    (hNCW : (DLF.summary.syncModel L cid M₀ cuts).NoCircularWait (DLF.summary.syncPlan L cid M₀ cuts))
+    {t : Fin (DLF.summary.numSyncThreads L cid M₀ cuts)} {i j : Nat} {p₁ p₂ : DLF.RankedAct}
+    (hi : (DLF.threadProg n t.1)[i]? = some p₁) (hj : (DLF.threadProg n t.1)[j]? = some p₂)
+    (hb : (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) (t, i) (t, j)) :
+    (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+      (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (t, i) (t, j) := by
+  have hlen : ((DLF.summary.syncModel L cid M₀ cuts).prog t).length = (DLF.threadProg n t.1).length := by
+    simp [DlfSummary.syncModel, hths t.1 t.2, DLF.stripRank]
+  have hi' : i < ((DLF.summary.syncModel L cid M₀ cuts).prog t).length := by
+    rw [hlen]; exact (List.getElem?_eq_some_iff.mp hi).1
+  have hj' : j < ((DLF.summary.syncModel L cid M₀ cuts).prog t).length := by
+    rw [hlen]; exact (List.getElem?_eq_some_iff.mp hj).1
+  obtain ⟨rank, hrank⟩ := hNCW
+  have hts : (DLF.summary.syncModel L cid M₀ cuts).Axioms (DLF.summary.syncPlan L cid M₀ cuts) (fun e => (rank e : ℤ)) :=
+    fun a b hab => Int.ofNat_lt.mpr (hrank a b hab)
+  have hij : i < j := by
+    by_contra hle
+    rcases Nat.eq_or_lt_of_le (Nat.le_of_not_lt hle) with rfl | hji
+    · exact absurd (hb _ hts) (lt_irrefl _)
+    · have h1 := hb _ hts
+      have h2 := SyncModel.before_of_prog_lt (M := DLF.summary.syncModel L cid M₀ cuts)
+        (P := DLF.summary.syncPlan L cid M₀ cuts) t hji hi' _ hts
+      omega
+  exact SyncModel.BeforeWhen.of_prog hij hj'
+
+private theorem beforeWhen_of_contrib_le_mbar {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3} {n : Nat}
+    (hths : ∀ (t : Nat) (ht : t < (DLF.summary.allEvaluatedThreads L cid M₀ cuts).size),
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t]'ht = DLF.stripRank (DLF.threadProg n t))
+    (hE : (DLF.summary.syncModel L cid M₀ cuts).Exact (DLF.summary.syncPlan L cid M₀ cuts))
+    (hW : (DLF.summary.syncModel L cid M₀ cuts).WellNumbered (DLF.summary.syncPlan L cid M₀ cuts))
+    {o : Nat} (ho : o % 5 = 0)
+    {c w : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)}
+    (hc : (DLF.summary.syncModel L cid M₀ cuts).contribObj? c = some o)
+    (hw : (DLF.summary.syncModel L cid M₀ cuts).waitObj? w = some o)
+    (hle : (DLF.summary.syncPlan L cid M₀ cuts).num c ≤ (DLF.summary.syncPlan L cid M₀ cuts).num w) :
+    (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+      (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) c w := by
+  have hwcta : w.1.1 < 384 := cta_of_waitObj_noncopy hths hw (by omega)
+  have hallow : ∀ i', DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts c (w.1, i') :=
+    fun _ => ⟨fun _ => hwcta, fun _ o' ho' => by rw [hc, Option.some.injEq] at ho'; subst ho'; exact ⟨by omega, by omega⟩,
+      fun _ _ => allMbarRel_dlf⟩
+  rcases SyncModel.waitObj?_eq.mp hw with ⟨p, hact⟩ | hact
+  · exact SyncModel.BeforeWhen.of_contrib_le_waitParity hE hW hc hact hle hallow
+  · exact absurd hact (fun h => no_waitRound_mbar_dlf ho h)
+
+private theorem beforeWhen_of_contrib_le_wait_via_earlier {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3} {n : Nat}
+    (hths : ∀ (t : Nat) (ht : t < (DLF.summary.allEvaluatedThreads L cid M₀ cuts).size),
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t]'ht = DLF.stripRank (DLF.threadProg n t))
+    (hE : (DLF.summary.syncModel L cid M₀ cuts).Exact (DLF.summary.syncPlan L cid M₀ cuts))
+    (hN : (DLF.summary.syncModel L cid M₀ cuts).Enough (DLF.summary.syncPlan L cid M₀ cuts))
+    (hG1 : (DLF.summary.syncModel L cid M₀ cuts).NoEarlyArrival (DLF.summary.syncPlan L cid M₀ cuts))
+    (hNCW : (DLF.summary.syncModel L cid M₀ cuts).NoCircularWait (DLF.summary.syncPlan L cid M₀ cuts))
+    (hW : (DLF.summary.syncModel L cid M₀ cuts).WellNumbered (DLF.summary.syncPlan L cid M₀ cuts))
+    {o : Nat} (hnc : o % 5 ≠ 2 ∧ o % 5 ≠ 3)
+    {c w : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)}
+    (hc : (DLF.summary.syncModel L cid M₀ cuts).contribObj? c = some o)
+    (hw : (DLF.summary.syncModel L cid M₀ cuts).waitObj? w = some o)
+    (hle : (DLF.summary.syncPlan L cid M₀ cuts).num c ≤ (DLF.summary.syncPlan L cid M₀ cuts).num w)
+    (hearlier : (DLF.summary.syncPlan L cid M₀ cuts).num c < (DLF.summary.syncPlan L cid M₀ cuts).num w →
+      ∃ (i₀ rk₀ : Nat), (DLF.threadProg n w.1.1)[i₀]? = some (SyncAct.waitRound o, (DLF.summary.syncPlan L cid M₀ cuts).num c, rk₀)) :
+    (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+      (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) c w := by
+  have hwcta : w.1.1 < 384 := cta_of_waitObj_noncopy hths hw hnc.1
+  by_cases heq : (DLF.summary.syncPlan L cid M₀ cuts).num c = (DLF.summary.syncPlan L cid M₀ cuts).num w
+  · exact SyncModel.BeforeWhen.of_edge (.phase hc hw heq
+      ⟨fun _ => hwcta, fun _ o' ho' => by rw [hc, Option.some.injEq] at ho'; subst ho'; exact hnc,
+       fun _ _ => allMbarRel_dlf⟩)
+  · have hlt : (DLF.summary.syncPlan L cid M₀ cuts).num c < (DLF.summary.syncPlan L cid M₀ cuts).num w := by omega
+    obtain ⟨i₀, rk₀, hi₀⟩ := hearlier hlt
+    obtain ⟨hw₀, hn₀⟩ := DLF.waitRound_of_getElem? hths (t := w.1) hi₀
+    have hact₀ : (DLF.summary.syncModel L cid M₀ cuts).act w.1 i₀ = some (.waitRound o) := by
+      simp only [DlfSummary.syncModel, SyncModel.act, hths w.1.1 w.1.2, DLF.stripRank, List.getElem?_map, hi₀]
+      rfl
+    have hphase : (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+        (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) c (w.1, i₀) :=
+      SyncModel.BeforeWhen.of_edge (.phase hc hw₀ hn₀.symm
+        ⟨fun _ => hwcta, fun _ o' ho' => by rw [hc, Option.some.injEq] at ho'; subst ho'; exact hnc,
+         fun _ _ => allMbarRel_dlf⟩)
+    obtain ⟨a, hi0pos, hprevAct, hprevNum⟩ := hW.round w.1 i₀ o hact₀
+    have hcprev : (DLF.summary.syncModel L cid M₀ cuts).contribObj? (w.1, i₀ - 1) = some o := by
+      simp [SyncModel.contribObj?, SyncModel.actAt, hprevAct]
+    have hbefPrev : (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) (w.1, i₀ - 1) w :=
+      SyncModel.Before.of_contrib_le_wait hE hN hG1 hcprev hw (by rw [hprevNum, hn₀]; exact hle)
+    obtain ⟨rank, hrank⟩ := hNCW
+    have hts : (DLF.summary.syncModel L cid M₀ cuts).Axioms (DLF.summary.syncPlan L cid M₀ cuts) (fun e => (rank e : ℤ)) :=
+      fun a b hab => Int.ofNat_lt.mpr (hrank a b hab)
+    have hi0Lt : i₀ < ((DLF.summary.syncModel L cid M₀ cuts).prog w.1).length := SyncModel.act_lt hact₀
+    have hw2Lt : w.2 < ((DLF.summary.syncModel L cid M₀ cuts).prog w.1).length := by
+      rcases SyncModel.waitObj?_eq.mp hw with ⟨_, h⟩ | h <;> exact SyncModel.act_lt h
+    have hi0LtW : i₀ < w.2 := by
+      by_contra hnot
+      rcases Nat.eq_or_lt_of_le (Nat.le_of_not_lt hnot) with heqi | hlti
+      · have hweq : w = (w.1, i₀) := Prod.ext rfl heqi
+        rw [hweq, hn₀] at hlt; exact lt_irrefl _ hlt
+      · have h1 := hbefPrev _ hts
+        rcases Nat.eq_or_lt_of_le (show w.2 ≤ i₀ - 1 by omega) with heqp | hltp
+        · have hweq : w = (w.1, i₀ - 1) := Prod.ext rfl heqp
+          rw [hweq] at h1; exact lt_irrefl _ h1
+        · have h2 := SyncModel.before_of_prog_lt (M := DLF.summary.syncModel L cid M₀ cuts)
+            (P := DLF.summary.syncPlan L cid M₀ cuts) w.1 hltp (by omega) _ hts
+          have hweq : (w.1, w.2) = w := rfl
+          rw [hweq] at h2; omega
+    exact hphase.trans (SyncModel.BeforeWhen.of_prog hi0LtW hw2Lt)
+
 private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) (cid : Dim3) (n : Nat)
     (i : Nat) (a : SharedAccessSummary) (t p : Nat) (iters : List (Nat × Nat)) : Prop where
   | qPipeWrite (stage kind step : Nat)
@@ -3944,10 +4198,11 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
           (DLF.summary.syncPlan L cid M₀ cuts).num e = ((step / 2 : Nat) : ℤ) ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ t iters an e)
-      (hEnd : ∃ an ∈ a.epoch.syncEnds, ∃ e₁ eM,
+      (hEnd : ∃ an ∈ a.epoch.syncEnds, (a.async = true ∨ an.proxyFenced = true) ∧ ∃ e₁ eM,
         DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
           cuts L cid M₀ t iters an e₁ ∧
-        (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+        (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if stage = 0 then 16 else 24)) ∧
         (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((step / 2 : Nat) : ℤ))
   | oPipeWrite (stage kind step : Nat)
@@ -3994,10 +4249,11 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
           (DLF.summary.syncPlan L cid M₀ cuts).num e = ((step / 2 : Nat) : ℤ) ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ t iters an e)
-      (hEnd : ∃ an ∈ a.epoch.syncEnds, ∃ e₁ eM,
+      (hEnd : ∃ an ∈ a.epoch.syncEnds, (a.async = true ∨ an.proxyFenced = true) ∧ ∃ e₁ eM,
         DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
           cuts L cid M₀ t iters an e₁ ∧
-        (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+        (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if stage = 0 then 48 else 56)) ∧
         (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((step / 2 : Nat) : ℤ))
   | sKVWrite (isK h : Nat)
@@ -4012,7 +4268,7 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ t iters an e)
   | sKVRead (isK : Nat)
-      (hisK : isK < 2) (hwr : a.write = false)
+      (hisK : isK < 2) (hwr : a.write = false) (has : a.async = true)
       (haddr : ∀ addr, evalInt (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         (if isK = 0 then 44032 else 76800) ≤ addr ∧ addr + (a.bytes : ℤ) ≤ (if isK = 0 then 76800 else 109568) ∧ 0 < a.bytes)
       (hStart : ∃ an ∈ a.epoch.syncStarts,
@@ -4032,7 +4288,7 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
       (haddr : ∀ addr, evalInt (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         addr = (sdVKAddr (if isK = 0 then 44032 else 76800) s t p : ℤ))
       (hStartB1 : ∃ an ∈ a.epoch.syncStarts,
-        ∃ e, (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId 1) ∧
+        ∃ e, e.1.1 = t ∧ (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId 1) ∧
           (DLF.summary.syncPlan L cid M₀ cuts).num e = (if isK = 0 then 0 else 2) ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ t iters an e)
@@ -4046,7 +4302,7 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
       (haddr : ∀ addr, evalInt (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         (if isK = 0 then 44032 else 76800) ≤ addr ∧ addr + 16384 ≤ (if isK = 0 then 76800 else 109568))
       (hStartB1 : ∃ an ∈ a.epoch.syncStarts,
-        ∃ e, (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId 1) ∧
+        ∃ e, (128 ≤ e.1.1 ∧ e.1.1 < 384) ∧ (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId 1) ∧
           (DLF.summary.syncPlan L cid M₀ cuts).num e = (if isK = 0 then 1 else 3) ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ t iters an e)
@@ -4070,7 +4326,8 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
       (hEndQ : ∃ an ∈ a.epoch.syncEnds, an.proxyFenced = true ∧ ∃ e₁ eM,
         DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
           cuts L cid M₀ t iters an e₁ ∧
-        (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+        (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if stage = 0 then 16 else 24)) ∧
         (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((step / 2 : Nat) : ℤ))
   | sdSRead (stage step : Nat)
@@ -4079,14 +4336,15 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
       (haddr : ∀ addr, evalInt (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         150528 + 20480 * (stage : ℤ) ≤ addr ∧ addr + 10240 ≤ 171008 + 20480 * (stage : ℤ))
       (hStartB5 : ∃ an ∈ a.epoch.syncStarts,
-        ∃ e, (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId 5) ∧
+        ∃ e, (128 ≤ e.1.1 ∧ e.1.1 < 384) ∧ (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId 5) ∧
           (DLF.summary.syncPlan L cid M₀ cuts).num e = (step : ℤ) ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ t iters an e)
       (hEndQ : ∃ an ∈ a.epoch.syncEnds, ∃ e₁ eM,
         DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
           cuts L cid M₀ t iters an e₁ ∧
-        (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+        (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if stage = 0 then 16 else 24)) ∧
         (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((step / 2 : Nat) : ℤ))
   | sdQWrite (wg s step : Nat)
@@ -4097,7 +4355,7 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
       (haddr : ∀ addr, evalInt (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         addr = ((191488 + 20480 * wg + 2048 * s + 16 * ((t - 128) % 128) : Nat) : ℤ))
       (hStartW : ∃ an ∈ a.epoch.syncStarts,
-        ∃ e, (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId (if wg = 0 then 9 else 10)) ∧
+        ∃ e, e.1.1 = t ∧ (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId (if wg = 0 then 9 else 10)) ∧
           (DLF.summary.syncPlan L cid M₀ cuts).num e = (step : ℤ) ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ t iters an e)
@@ -4112,7 +4370,7 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
       (haddr : ∀ addr, evalInt (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         addr = 191488 + 20480 * (wg : ℤ))
       (hStartA : ∃ an ∈ a.epoch.syncStarts,
-        ∃ e, (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId (if wg = 0 then 6 else 7)) ∧
+        ∃ e, (32 ≤ e.1.1 ∧ e.1.1 < 64) ∧ (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some (barObjId (if wg = 0 then 6 else 7)) ∧
           (DLF.summary.syncPlan L cid M₀ cuts).num e = (step : ℤ) ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ t iters an e)
@@ -4136,6 +4394,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
     (hsz : (DLF.summary.allEvaluatedThreads L cid M₀ cuts).size = 384 + DLF.numCopies n)
     (hths : ∀ (t : Nat) (ht : t < (DLF.summary.allEvaluatedThreads L cid M₀ cuts).size),
       (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t]'ht = DLF.stripRank (DLF.threadProg n t))
+    (hNCW : (DLF.summary.syncModel L cid M₀ cuts).NoCircularWait (DLF.summary.syncPlan L cid M₀ cuts))
     {i : Nat} {a : SharedAccessSummary} (hget : summary.sharedAccesses[i]? = some a)
     {t p : Nat} {iters : List (Nat × Nat)}
     (hocc : summary.ActiveSharedOcc L cid M₀ cuts a t p iters) :
@@ -4171,7 +4430,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
         evalInt (iterListEnv (cutThreadEnv cuts L cid t) [(0, q)]) M₀ an.num = some ((44 * q + u_idx : Nat) : ℤ)),
       ∃ e₁ eM,
         DrfSummary.AnchorEventMatches M P cuts L cid M₀ t [(0, q)] an e₁ ∧
-        M.Before P e₁ eM ∧
+        M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         M.contribObj? eM = some (mbarObjId (if q % 2 = 0 then 16 else 24)) ∧
         P.num eM = ((q / 2 : Nat) : ℤ) := by
     intro q u_idx w2_slot an ht1 ht2 hq hw2_lt hmem_w2 ⟨hcd, hobj, hpw, hic, hnev⟩
@@ -4185,10 +4444,12 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
     obtain ⟨hwW, hnumW⟩ := DLF.waitRound_of_getElem? hths (t := mkFin tl htl2) hidxW
     obtain ⟨idxM, hidxM⟩ := consProg_mem_mbarEmptyQ (n := n) htl1 htl2 htl_lead hq
     obtain ⟨hcM, _, hnumM⟩ := DLF.contrib_of_getElem? hths (t := mkFin tl htl2) hidxM
-    have h1W : M.Before P (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
-      SyncModel.Before.of_edge (.phase hc1 hwW (by rw [hnum1, hnumW]))
-    have hWM : M.Before P (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
-      DLF.before_of_rank_lt hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only [DLF.cSlot]; omega)
+    have h1W : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
+      SyncModel.BeforeWhen.of_edge (.phase hc1 hwW (by rw [hnum1, hnumW])
+        ⟨fun _ => htl2, fun _ o ho => by rw [hc1, Option.some.injEq] at ho; subst ho; simp [warpObjId], fun _ _ => allMbarRel_dlf⟩)
+    have hWM : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
+      beforeWhen_of_sameThread_before hths hNCW hidxW hidxM
+        (DLF.before_of_rank_lt hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only [DLF.cSlot]; omega))
     refine ⟨(mkFin t ht2, idx1), (mkFin tl htl2, idxM), ?_, h1W.trans hWM, hcM, hnumM⟩
     refine ⟨by rw [hcd]; exact holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, ?_, ?_⟩
     · simp only [SyncAnchorSummary.resolvedObj, hpw, hobj, hic, ↓reduceIte]; exact hc1
@@ -4201,7 +4462,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
         evalInt (iterListEnv (cutThreadEnv cuts L cid t) [(0, q)]) M₀ an.num = some ((44 * q + u_idx : Nat) : ℤ)),
       ∃ e₁ eM,
         DrfSummary.AnchorEventMatches M P cuts L cid M₀ t [(0, q)] an e₁ ∧
-        M.Before P e₁ eM ∧
+        M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         M.contribObj? eM = some (mbarObjId (if q % 2 = 0 then 48 else 56)) ∧
         P.num eM = ((q / 2 : Nat) : ℤ) := by
     intro q u_idx w2_slot an ht1 ht2 hq hw2_lt hmem_w2 ⟨hcd, hobj, hpw, hic, hnev⟩
@@ -4215,14 +4476,72 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
     obtain ⟨hwW, hnumW⟩ := DLF.waitRound_of_getElem? hths (t := mkFin tl htl2) hidxW
     obtain ⟨idxM, hidxM⟩ := consProg_mem_mbarEmptyO (n := n) htl1 htl2 htl_lead hq
     obtain ⟨hcM, _, hnumM⟩ := DLF.contrib_of_getElem? hths (t := mkFin tl htl2) hidxM
-    have h1W : M.Before P (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
-      SyncModel.Before.of_edge (.phase hc1 hwW (by rw [hnum1, hnumW]))
-    have hWM : M.Before P (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
-      DLF.before_of_rank_lt hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only [DLF.cSlot]; omega)
+    have h1W : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
+      SyncModel.BeforeWhen.of_edge (.phase hc1 hwW (by rw [hnum1, hnumW])
+        ⟨fun _ => htl2, fun _ o ho => by rw [hc1, Option.some.injEq] at ho; subst ho; simp [warpObjId], fun _ _ => allMbarRel_dlf⟩)
+    have hWM : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
+      beforeWhen_of_sameThread_before hths hNCW hidxW hidxM
+        (DLF.before_of_rank_lt hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only [DLF.cSlot]; omega))
     refine ⟨(mkFin t ht2, idx1), (mkFin tl htl2, idxM), ?_, h1W.trans hWM, hcM, hnumM⟩
     refine ⟨by rw [hcd]; exact holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, ?_, ?_⟩
     · simp only [SyncAnchorSummary.resolvedObj, hpw, hobj, hic, ↓reduceIte]; exact hc1
     · rw [hnev, hnum1]
+  have h_bar5_to_mbarQ : ∀ {q : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hq : q < n),
+      ∃ e₁ eM,
+        DrfSummary.AnchorEventMatches M P cuts L cid M₀ t [(0, q)]
+          { obj := 26, isContrib := true, num := .var (.iter 0), proxyFenced := true } e₁ ∧
+        M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
+        M.contribObj? eM = some (mbarObjId (if q % 2 = 0 then 16 else 24)) ∧
+        P.num eM = ((q / 2 : Nat) : ℤ) := by
+    intro q ht1 ht2 hq
+    set tl := 32 * (t / 32)
+    have htl1 : 128 ≤ tl := by omega
+    have htl2 : tl < 384 := by omega
+    have htl_lead : tl % 32 = 0 := by omega
+    obtain ⟨idx1, hidx1⟩ := (consProg_mem_bar5 (n := n) ht1 ht2 hq).1
+    obtain ⟨hc1, _, hnum1⟩ := DLF.contrib_of_getElem? hths (t := mkFin t ht2) hidx1
+    obtain ⟨idxW, hidxW⟩ := (consProg_mem_bar5 (n := n) htl1 htl2 hq).2
+    obtain ⟨hwW, hnumW⟩ := DLF.waitRound_of_getElem? hths (t := mkFin tl htl2) hidxW
+    obtain ⟨idxM, hidxM⟩ := consProg_mem_mbarEmptyQ (n := n) htl1 htl2 htl_lead hq
+    obtain ⟨hcM, _, hnumM⟩ := DLF.contrib_of_getElem? hths (t := mkFin tl htl2) hidxM
+    have h1W : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
+      SyncModel.BeforeWhen.of_edge (.phase hc1 hwW (by rw [hnum1, hnumW])
+        ⟨fun _ => htl2, fun _ o ho => by rw [hc1, Option.some.injEq] at ho; subst ho; simp [barObjId], fun _ _ => allMbarRel_dlf⟩)
+    have hWM : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
+      beforeWhen_of_sameThread_before hths hNCW hidxW hidxM
+        (DLF.before_of_rank_lt hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only [DLF.cSlot]; omega))
+    refine ⟨(mkFin t ht2, idx1), (mkFin tl htl2, idxM), ?_, h1W.trans hWM, hcM, hnumM⟩
+    refine ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, ?_, ?_⟩
+    · simpa [SyncAnchorSummary.resolvedObj, barObjId] using hc1
+    · rw [evalInt_var_int (z := (q : ℤ)) (by simp [iterListEnv]), hnum1]
+  have h_bar5_to_mbarO : ∀ {q : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hq : q < n),
+      ∃ e₁ eM,
+        DrfSummary.AnchorEventMatches M P cuts L cid M₀ t [(0, q)]
+          { obj := 26, isContrib := true, num := .var (.iter 0), proxyFenced := true } e₁ ∧
+        M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
+        M.contribObj? eM = some (mbarObjId (if q % 2 = 0 then 48 else 56)) ∧
+        P.num eM = ((q / 2 : Nat) : ℤ) := by
+    intro q ht1 ht2 hq
+    set tl := 32 * (t / 32)
+    have htl1 : 128 ≤ tl := by omega
+    have htl2 : tl < 384 := by omega
+    have htl_lead : tl % 32 = 0 := by omega
+    obtain ⟨idx1, hidx1⟩ := (consProg_mem_bar5 (n := n) ht1 ht2 hq).1
+    obtain ⟨hc1, _, hnum1⟩ := DLF.contrib_of_getElem? hths (t := mkFin t ht2) hidx1
+    obtain ⟨idxW, hidxW⟩ := (consProg_mem_bar5 (n := n) htl1 htl2 hq).2
+    obtain ⟨hwW, hnumW⟩ := DLF.waitRound_of_getElem? hths (t := mkFin tl htl2) hidxW
+    obtain ⟨idxM, hidxM⟩ := consProg_mem_mbarEmptyO (n := n) htl1 htl2 htl_lead hq
+    obtain ⟨hcM, _, hnumM⟩ := DLF.contrib_of_getElem? hths (t := mkFin tl htl2) hidxM
+    have h1W : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
+      SyncModel.BeforeWhen.of_edge (.phase hc1 hwW (by rw [hnum1, hnumW])
+        ⟨fun _ => htl2, fun _ o ho => by rw [hc1, Option.some.injEq] at ho; subst ho; simp [barObjId], fun _ _ => allMbarRel_dlf⟩)
+    have hWM : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
+      beforeWhen_of_sameThread_before hths hNCW hidxW hidxM
+        (DLF.before_of_rank_lt hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only [DLF.cSlot]; omega))
+    refine ⟨(mkFin t ht2, idx1), (mkFin tl htl2, idxM), ?_, h1W.trans hWM, hcM, hnumM⟩
+    refine ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, ?_, ?_⟩
+    · simpa [SyncAnchorSummary.resolvedObj, barObjId] using hc1
+    · rw [evalInt_var_int (z := (q : ℤ)) (by simp [iterListEnv]), hnum1]
   by_cases hi18 : i < 18
   · -- Producer (0..15) and Copy Warp (16..17)
     have hprod_t0 : HoldsIn (accessValEnv cuts L cid t p iters) M₀ t132 → t = 0 := fun hg => by
@@ -4734,7 +5053,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
         (fun addr ha => by rw [haddr, evalInt_const, Option.some.injEq] at ha; omega) ?_ ?_
       · obtain ⟨idx, hidx⟩ := (g2Prog_mem_barA (n := n) ht_g2.1 ht_g2.2 hqn).1
         obtain ⟨hw, hnum⟩ := DLF.waitRound_of_getElem? hths (t := mkFin t (by omega)) hidx
-        exact ⟨_, hSA, (mkFin t (by omega), idx), hw, hnum,
+        exact ⟨_, hSA, (mkFin t (by omega), idx), ht_g2, hw, hnum,
           ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, barObjId] using hw,
            by rw [evalInt_var_int (z := (q : ℤ)) (by simp [iterListEnv]), hnum]⟩⟩
       · intro hqn1
@@ -4761,7 +5080,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
         (fun addr ha => by rw [haddr, evalInt_const, Option.some.injEq] at ha; omega) ?_ ?_
       · obtain ⟨idx, hidx⟩ := (g2Prog_mem_barA (n := n) ht_g2.1 ht_g2.2 hqn).2
         obtain ⟨hw, hnum⟩ := DLF.waitRound_of_getElem? hths (t := mkFin t (by omega)) hidx
-        exact ⟨_, hSA, (mkFin t (by omega), idx), hw, hnum,
+        exact ⟨_, hSA, (mkFin t (by omega), idx), ht_g2, hw, hnum,
           ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, barObjId] using hw,
            by rw [evalInt_var_int (z := (q : ℤ)) (by simp [iterListEnv]), hnum]⟩⟩
       · intro hqn1
@@ -4878,7 +5197,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
         obtain ⟨htl, hth, _⟩ := hgLoop_ok (hgd ▸ hguard)
         have ht1 : 128 ≤ t := by omega
         have ht2 : t < 384 := by omega
-        refine ClassifyOcc.sKVRead 1 (by omega) hwr
+        refine ClassifyOcc.sKVRead 1 (by omega) hwr has
           (fun addr ha => by rw [haddr] at ha; have h := eval_sK_wgmma1_range tvA ht1 ht2 (j := off / 2) (by omega) addr ha; simp [hB]; omega) ?_ ?_
         · obtain ⟨idx, hidx⟩ := consProg_mem_mbarFullQ (n := n) ht1 ht2 hn1
           obtain ⟨_, hw, hnum⟩ := DLF.waitParity_of_getElem? hths (t := mkFin t ht2) hidx
@@ -4924,7 +5243,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
           have hmem_w2 : (∃ (idx : Nat), (DLF.threadProg n t)[idx]? = some (.contrib (warpObjId (t / 32) 2) 1, ((44 * q + j : Nat) : ℤ), DLF.cSlot q (1 + 3 * j))) ∧
               (∃ (idx : Nat), (DLF.threadProg n (32 * (t / 32)))[idx]? = some (.waitRound (warpObjId (t / 32) 2), ((44 * q + j : Nat) : ℤ), DLF.cSlot q (1 + 3 * j) + 4)) :=
             ⟨(consProg_mem_w2_b0 (n := n) ht1 ht2 hqn hj8).1, by simpa [show 32 * (t / 32) / 32 = t / 32 by omega] using (consProg_mem_w2_b0 (n := n) (t := 32 * (t / 32)) (by omega) (by omega) hqn hj8).2⟩
-          exact ⟨_, hEW2, h_w2_to_mbarQ ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, hnev⟩⟩
+          exact ⟨_, hEW2, Or.inl has, h_w2_to_mbarQ ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, hnev⟩⟩
     · simp only [h16, ↓reduceIte] at hspec_c
       by_cases h26 : off < 26
       · -- sLSE read
@@ -4949,10 +5268,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
             exact ⟨_, hS2, (mkFin t ht2, idx), by simpa [hpar1] using hw, hnum,
               ⟨holdsIn_iff_evalInt_one.mpr (by rw [cvS.ht52, hpar1]; rfl), Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, mbarObjId] using hw,
                by rw [cvS.ht135, hnum]; exact congrArg some (by omega)⟩⟩
-        · have hmem_w2 : (∃ (idx : Nat), (DLF.threadProg n t)[idx]? = some (.contrib (warpObjId (t / 32) 2) 1, ((44 * q + 9 : Nat) : ℤ), DLF.cSlot q 28)) ∧
-              (∃ (idx : Nat), (DLF.threadProg n (32 * (t / 32)))[idx]? = some (.waitRound (warpObjId (t / 32) 2), ((44 * q + 9 : Nat) : ℤ), DLF.cSlot q 28 + 4)) :=
-            ⟨(consProg_mem_w2_b1 (n := n) (j := 0) ht1 ht2 hqn (by omega)).1, by simpa [show 32 * (t / 32) / 32 = t / 32 by omega] using (consProg_mem_w2_b1 (n := n) (t := 32 * (t / 32)) (j := 0) (by omega) (by omega) hqn (by omega)).2⟩
-          exact ⟨_, hEW2, h_w2_to_mbarQ ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, cvS.ht71⟩⟩
+        · exact ⟨_, hEW2, Or.inr rfl, h_bar5_to_mbarQ ht1 ht2 hqn⟩
       · simp only [h26, ↓reduceIte] at hspec_c
         by_cases h42 : off < 42
         · simp only [h42, ↓reduceIte] at hspec_c
@@ -4963,7 +5279,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
             obtain ⟨htl, hth, _⟩ := hgLoop_ok (hgd ▸ hguard)
             have ht1 : 128 ≤ t := by omega
             have ht2 : t < 384 := by omega
-            refine ClassifyOcc.sKVRead 0 (by omega) hwr
+            refine ClassifyOcc.sKVRead 0 (by omega) hwr has
               (fun addr ha => by rw [haddr] at ha; have h := eval_sV_wgmma_range tvA ht1 ht2 (j := (off - 26) / 2) (by omega) addr ha; simp [hB]; omega) ?_ ?_
             · obtain ⟨idx, hidx⟩ := consProg_mem_mbarFullO (n := n) ht1 ht2 hn1
               obtain ⟨_, hw, hnum⟩ := DLF.waitParity_of_getElem? hths (t := mkFin t ht2) hidx
@@ -5010,7 +5326,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                   (∃ (idx : Nat), (DLF.threadProg n (32 * (t / 32)))[idx]? = some (.waitRound (warpObjId (t / 32) 2), ((44 * q + (9 + j) : Nat) : ℤ), DLF.cSlot q (28 + 3 * j) + 4)) :=
                 ⟨by simpa [Nat.add_assoc] using (consProg_mem_w2_b1 (n := n) ht1 ht2 hqn hj8).1,
                  by simpa [Nat.add_assoc, show 32 * (t / 32) / 32 = t / 32 by omega] using (consProg_mem_w2_b1 (n := n) (t := 32 * (t / 32)) (by omega) (by omega) hqn hj8).2⟩
-              exact ⟨_, hEW2, h_w2_to_mbarO ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, hnev⟩⟩
+              exact ⟨_, hEW2, Or.inl has, h_w2_to_mbarO ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, hnev⟩⟩
         · simp only [h42, ↓reduceIte] at hspec_c
           by_cases h52 : off < 52
           · -- sdPsum read
@@ -5035,10 +5351,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                 exact ⟨_, hS2, (mkFin t ht2, idx), by simpa [hpar1] using hw, hnum,
                   ⟨holdsIn_iff_evalInt_one.mpr (by rw [cvS.ht70, hpar1]; rfl), Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, mbarObjId] using hw,
                    by rw [cvS.ht135, hnum]; exact congrArg some (by omega)⟩⟩
-            · have hmem_w2 : (∃ (idx : Nat), (DLF.threadProg n t)[idx]? = some (.contrib (warpObjId (t / 32) 2) 1, ((44 * q + 19 : Nat) : ℤ), DLF.cSlot q 58)) ∧
-                  (∃ (idx : Nat), (DLF.threadProg n (32 * (t / 32)))[idx]? = some (.waitRound (warpObjId (t / 32) 2), ((44 * q + 19 : Nat) : ℤ), DLF.cSlot q 58 + 4)) :=
-                ⟨(consProg_mem_w2_19 (n := n) ht1 ht2 hqn).1, by simpa [show 32 * (t / 32) / 32 = t / 32 by omega] using (consProg_mem_w2_19 (n := n) (t := 32 * (t / 32)) (by omega) (by omega) hqn).2⟩
-              exact ⟨_, hEW2, h_w2_to_mbarO ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, cvS.ht81⟩⟩
+            · exact ⟨_, hEW2, Or.inr rfl, h_bar5_to_mbarO ht1 ht2 hqn⟩
           · simp only [h52, ↓reduceIte] at hspec_c
             by_cases h57 : off < 57
             · -- sdS write
@@ -5072,10 +5385,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                 exact ⟨_, hEB5, rfl, (mkFin t ht2, idx), hc, hnum,
                   ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, barObjId] using hc,
                    by rw [evalInt_var_int (z := (q : ℤ)) (by simp [iterListEnv]), hnum]⟩⟩
-              · have hmem_w2 : (∃ (idx : Nat), (DLF.threadProg n t)[idx]? = some (.contrib (warpObjId (t / 32) 2) 1, ((44 * q + 26 : Nat) : ℤ), DLF.cSlot q 79)) ∧
-                    (∃ (idx : Nat), (DLF.threadProg n (32 * (t / 32)))[idx]? = some (.waitRound (warpObjId (t / 32) 2), ((44 * q + 26 : Nat) : ℤ), DLF.cSlot q 79 + 4)) :=
-                  ⟨(consProg_mem_w2_b3 (n := n) (j := 0) ht1 ht2 hqn (by omega)).1, by simpa [show 32 * (t / 32) / 32 = t / 32 by omega] using (consProg_mem_w2_b3 (n := n) (t := 32 * (t / 32)) (j := 0) (by omega) (by omega) hqn (by omega)).2⟩
-                exact ⟨_, hEW2, rfl, h_w2_to_mbarQ ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, cvS.ht88⟩⟩
+              · exact ⟨_, hEB5, rfl, h_bar5_to_mbarQ ht1 ht2 hqn⟩
             · simp only [h57, ↓reduceIte] at hspec_c
               by_cases h62 : off < 62
               · -- sdO WGMMA2 read
@@ -5112,7 +5422,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                       (∃ (idx : Nat), (DLF.threadProg n (32 * (t / 32)))[idx]? = some (.waitRound (warpObjId (t / 32) 2), ((44 * q + (20 + j) : Nat) : ℤ), DLF.cSlot q (60 + 3 * j) + 4)) :=
                     ⟨by simpa [Nat.add_assoc] using (consProg_mem_w2_b2 (n := n) ht1 ht2 hqn hj5).1,
                      by simpa [Nat.add_assoc, show 32 * (t / 32) / 32 = t / 32 by omega] using (consProg_mem_w2_b2 (n := n) (t := 32 * (t / 32)) (by omega) (by omega) hqn hj5).2⟩
-                  exact ⟨_, hEW2, h_w2_to_mbarO ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, hnev⟩⟩
+                  exact ⟨_, hEW2, Or.inl has, h_w2_to_mbarO ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, hnev⟩⟩
               · simp only [h62, ↓reduceIte] at hspec_c
                 by_cases h78 : off < 78
                 · simp only [h78, ↓reduceIte] at hspec_c
@@ -5123,7 +5433,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                     obtain ⟨htl, hth, _⟩ := hgLoop_ok (hgd ▸ hguard)
                     have ht1 : 128 ≤ t := by omega
                     have ht2 : t < 384 := by omega
-                    refine ClassifyOcc.sKVRead 1 (by omega) hwr
+                    refine ClassifyOcc.sKVRead 1 (by omega) hwr has
                       (fun addr ha => by rw [haddr] at ha; have h := eval_sK_wgmma2_range tvA ht1 ht2 (j := (off - 62) / 2) (by omega) addr ha; simp [hB]; omega) ?_ ?_
                     · obtain ⟨idx, hidx⟩ := consProg_mem_mbarFullQ (n := n) ht1 ht2 hn1
                       obtain ⟨_, hw, hnum⟩ := DLF.waitParity_of_getElem? hths (t := mkFin t ht2) hidx
@@ -5147,7 +5457,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                       (fun addr ha => by rw [haddr] at ha; exact eval_sdS_wgmma_range cvA hj8 addr ha) ?_ ?_
                     · obtain ⟨idx, hidx⟩ := (consProg_mem_bar5 (n := n) ht1 ht2 hqn).2
                       obtain ⟨hw, hnum⟩ := DLF.waitRound_of_getElem? hths (t := mkFin t ht2) hidx
-                      exact ⟨_, hSB5, (mkFin t ht2, idx), hw, hnum,
+                      exact ⟨_, hSB5, (mkFin t ht2, idx), ⟨ht1, ht2⟩, hw, hnum,
                         ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, barObjId] using hw,
                          by rw [evalInt_var_int (z := (q : ℤ)) (by simp [iterListEnv]), hnum]⟩⟩
                     · have hnev : evalInt (iterListEnv (cutThreadEnv cuts L cid t) [(0, q)]) M₀ (w2Batch3 j) = some ((44 * q + (26 + j) : Nat) : ℤ) := by
@@ -5201,7 +5511,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                           (∃ (idx : Nat), (DLF.threadProg n (32 * (t / 32)))[idx]? = some (.waitRound (warpObjId (t / 32) 2), ((44 * q + (36 + j) : Nat) : ℤ), DLF.cSlot q (109 + 3 * j) + 4)) :=
                         ⟨by simpa [Nat.add_assoc] using (consProg_mem_w2_b4 (n := n) ht1 ht2 hqn hj5).1,
                          by simpa [Nat.add_assoc, show 32 * (t / 32) / 32 = t / 32 by omega] using (consProg_mem_w2_b4 (n := n) (t := 32 * (t / 32)) (by omega) (by omega) hqn hj5).2⟩
-                      exact ⟨_, hEW2, h_w2_to_mbarQ ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, hnev⟩⟩
+                      exact ⟨_, hEW2, Or.inl has, h_w2_to_mbarQ ht1 ht2 hqn (by omega) hmem_w2 ⟨rfl, rfl, rfl, rfl, hnev⟩⟩
                   · simp only [h83, ↓reduceIte] at hspec_c
                     by_cases h93 : off < 93
                     · -- sdQ write
@@ -5226,7 +5536,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                         have hbo : (if t < 256 then 9 else 10) = (if wg = 0 then 9 else 10) := by
                           by_cases hlt : t < 256 <;> simp [hlt] <;> omega
                         rw [hbo] at hw
-                        exact ⟨_, hSW, (mkFin t ht2, idx), hw, hnum,
+                        exact ⟨_, hSW, (mkFin t ht2, idx), rfl, hw, hnum,
                           ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl,
                            by by_cases hwg0 : wg = 0 <;> simp [hwg0, SyncAnchorSummary.resolvedObj, barObjId] at hw ⊢ <;> exact hw,
                            by rw [evalInt_var_int (z := (q : ℤ)) (by simp [iterListEnv]), hnum]⟩⟩
@@ -5255,7 +5565,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                             rw [haddr, (eval_sdVK_write_addr tvA hpart_acc ht1 ht2 hp8 (s := off - 93) (by omega)).1, Option.some.injEq] at ha; simpa using ha.symm) ?_ ?_
                         · obtain ⟨idx, hidx⟩ := (consProg_mem_bar1 (n := n) (r := 0) ht1 ht2 (by omega)).2
                           obtain ⟨hw, hnum⟩ := DLF.waitRound_of_getElem? hths (t := mkFin t ht2) hidx
-                          exact ⟨_, hSB1, (mkFin t ht2, idx), hw, hnum,
+                          exact ⟨_, hSB1, (mkFin t ht2, idx), rfl, hw, hnum,
                             ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, barObjId] using hw, by simp [evalInt_const, hnum]⟩⟩
                         · obtain ⟨idx, hidx⟩ := (consProg_mem_bar1 (n := n) (r := 1) ht1 ht2 (by omega)).1
                           obtain ⟨hc, _, hnum⟩ := DLF.contrib_of_getElem? hths (t := mkFin t ht2) hidx
@@ -5278,7 +5588,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                               split_ifs at ha <;> omega) ?_
                           obtain ⟨idx, hidx⟩ := (consProg_mem_bar1 (n := n) (r := 1) ht1 ht2 (by omega)).2
                           obtain ⟨hw, hnum⟩ := DLF.waitRound_of_getElem? hths (t := mkFin t ht2) hidx
-                          exact ⟨_, hSB1, (mkFin t ht2, idx), hw, hnum,
+                          exact ⟨_, hSB1, (mkFin t ht2, idx), ⟨ht1, ht2⟩, hw, hnum,
                             ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, barObjId] using hw, by simp [evalInt_const, hnum]⟩⟩
                         · simp only [heq101, ↓reduceIte] at hspec_c
                           by_cases h110 : off < 110
@@ -5296,7 +5606,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                                 rw [haddr, (eval_sdVK_write_addr tvA hpart_acc ht1 ht2 hp8 (s := off - 102) (by omega)).2, Option.some.injEq] at ha; simpa using ha.symm) ?_ ?_
                             · obtain ⟨idx, hidx⟩ := (consProg_mem_bar1 (n := n) (r := 2) ht1 ht2 (by omega)).2
                               obtain ⟨hw, hnum⟩ := DLF.waitRound_of_getElem? hths (t := mkFin t ht2) hidx
-                              exact ⟨_, hSB1, (mkFin t ht2, idx), hw, hnum,
+                              exact ⟨_, hSB1, (mkFin t ht2, idx), rfl, hw, hnum,
                                 ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, barObjId] using hw, by simp [evalInt_const, hnum]⟩⟩
                             · obtain ⟨idx, hidx⟩ := (consProg_mem_bar1 (n := n) (r := 3) ht1 ht2 (by omega)).1
                               obtain ⟨hc, _, hnum⟩ := DLF.contrib_of_getElem? hths (t := mkFin t ht2) hidx
@@ -5317,20 +5627,21 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
                                 split_ifs at ha <;> omega) ?_
                             obtain ⟨idx, hidx⟩ := (consProg_mem_bar1 (n := n) (r := 3) ht1 ht2 (by omega)).2
                             obtain ⟨hw, hnum⟩ := DLF.waitRound_of_getElem? hths (t := mkFin t ht2) hidx
-                            exact ⟨_, hSB1, (mkFin t ht2, idx), hw, hnum,
+                            exact ⟨_, hSB1, (mkFin t ht2, idx), ⟨ht1, ht2⟩, hw, hnum,
                               ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl, by simpa [SyncAnchorSummary.resolvedObj, barObjId] using hw, by simp [evalInt_const, hnum]⟩⟩
 
 private theorem syncModelOrdered_of_dlf {cuts : CutVal} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ}
     {a₁ a₂ : SharedAccessSummary} {t₁ t₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
     {an₁ an₂ : SyncAnchorSummary}
     (han₁ : an₁ ∈ a₁.epoch.syncEnds) (han₂ : an₂ ∈ a₂.epoch.syncStarts)
-    (hproxy : a₁.async = a₂.async ∨ (a₁.write = false ∧ a₂.write = true) ∨ an₁.proxyFenced = true)
+    (hproxy : a₁.async = a₂.async ∨ a₁.async = true ∨ an₁.proxyFenced = true)
     {e₁ e₂ : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)}
     (hm₁ : DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
       cuts L cid M₀ t₁ it₁ an₁ e₁)
     (hm₂ : DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
       cuts L cid M₀ t₂ it₂ an₂ e₂)
-    (hbef : (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ e₂) :
+    (hbef : (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+      (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ e₂) :
     summary.SyncModelOrdered cuts L cid M₀ a₁ t₁ it₁ a₂ t₂ it₂ := by
   unfold DrfSummary.SyncModelOrdered
   rw [sync_eq]
@@ -5562,6 +5873,8 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
     (hE : (DLF.summary.syncModel L cid M₀ cuts).Exact (DLF.summary.syncPlan L cid M₀ cuts))
     (hN : (DLF.summary.syncModel L cid M₀ cuts).Enough (DLF.summary.syncPlan L cid M₀ cuts))
     (hG1 : (DLF.summary.syncModel L cid M₀ cuts).NoEarlyArrival (DLF.summary.syncPlan L cid M₀ cuts))
+    (hNCW : (DLF.summary.syncModel L cid M₀ cuts).NoCircularWait (DLF.summary.syncPlan L cid M₀ cuts))
+    (hW : (DLF.summary.syncModel L cid M₀ cuts).WellNumbered (DLF.summary.syncPlan L cid M₀ cuts))
     (hwr : a₁.write = true ∨ a₂.write = true)
     (hne : (i, t₁, p₁, it₁) ≠ (j, t₂, p₂, it₂))
     (hc₁ : ClassifyOcc L M₀ cuts cid n i a₁ t₁ p₁ it₁)
@@ -5572,10 +5885,10 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
         DisjointMod 4294967296 a (a₁.bytes : ℤ) b (a₂.bytes : ℤ) := by
   let mkFin : ∀ u < 384, Fin (DLF.summary.numSyncThreads L cid M₀ cuts) := fun u hu =>
     ⟨u, by simp only [DlfSummary.numSyncThreads, hsz]; omega⟩
-  have h_one_hop : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
-      {o : Nat} {r₁ r₂ : ℤ}, r₁ ≤ r₂ →
+  have h_one_hop_eq : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
+      {o : Nat} {r₁ r₂ : ℤ}, o % 5 ≠ 2 ∧ o % 5 ≠ 3 → r₁ = r₂ →
       (∃ an₁ ∈ x.epoch.syncEnds, ∃ an₂ ∈ y.epoch.syncStarts,
-        (x.async = y.async ∨ (x.write = false ∧ y.write = true) ∨ an₁.proxyFenced = true) ∧
+        (x.async = y.async ∨ x.async = true ∨ an₁.proxyFenced = true) ∧
         (∃ e₁, (DLF.summary.syncModel L cid M₀ cuts).contribObj? e₁ = some o ∧
           (DLF.summary.syncPlan L cid M₀ cuts).num e₁ = r₁ ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
@@ -5585,9 +5898,29 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ ty iy an₂ e₂)) →
       summary.SyncModelOrdered cuts L cid M₀ x tx ix y ty iy := by
-    intro x y tx ty ix iy o r₁ r₂ hle ⟨an₁, han₁, an₂, han₂, hpx, ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩
+    intro x y tx ty ix iy o r₁ r₂ hnc heq ⟨an₁, han₁, an₂, han₂, hpx, ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩
+    have hwcta := cta_of_waitObj_noncopy hths hw₂' hnc.1
     exact syncModelOrdered_of_dlf han₁ han₂ hpx hm₁ hm₂
-      (SyncModel.Before.of_contrib_le_wait hE hN hG1 hc₁' hw₂' (by rw [hn₁, hn₂]; exact hle))
+      (SyncModel.BeforeWhen.of_edge (.phase hc₁' hw₂' (by rw [hn₁, hn₂, heq])
+        ⟨fun _ => hwcta, fun _ o' ho' => by rw [hc₁', Option.some.injEq] at ho'; subst ho'; exact hnc, fun _ _ => allMbarRel_dlf⟩))
+  have h_one_hop_bar : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
+      {o : Nat} {r₁ r₂ : ℤ}, o % 5 ≠ 2 ∧ o % 5 ≠ 3 → r₁ ≤ r₂ →
+      (∃ an₁ ∈ x.epoch.syncEnds, ∃ an₂ ∈ y.epoch.syncStarts,
+        (x.async = y.async ∨ x.async = true ∨ an₁.proxyFenced = true) ∧
+        (∃ e₁, (DLF.summary.syncModel L cid M₀ cuts).contribObj? e₁ = some o ∧
+          (DLF.summary.syncPlan L cid M₀ cuts).num e₁ = r₁ ∧
+          DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
+            cuts L cid M₀ tx ix an₁ e₁) ∧
+        (∃ e₂, (DLF.summary.syncModel L cid M₀ cuts).waitObj? e₂ = some o ∧
+          (DLF.summary.syncPlan L cid M₀ cuts).num e₂ = r₂ ∧
+          (r₁ < r₂ → ∃ (i₀ rk₀ : Nat), (DLF.threadProg n e₂.1.1)[i₀]? = some (SyncAct.waitRound o, r₁, rk₀)) ∧
+          DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
+            cuts L cid M₀ ty iy an₂ e₂)) →
+      summary.SyncModelOrdered cuts L cid M₀ x tx ix y ty iy := by
+    intro x y tx ty ix iy o r₁ r₂ hnc hle ⟨an₁, han₁, an₂, han₂, hpx, ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hearl, hm₂⟩⟩
+    exact syncModelOrdered_of_dlf han₁ han₂ hpx hm₁ hm₂
+      (beforeWhen_of_contrib_le_wait_via_earlier hths hE hN hG1 hNCW hW hnc hc₁' hw₂' (by rw [hn₁, hn₂]; exact hle)
+        (fun hlt => by rw [hn₁]; exact hearl (by rw [← hn₁, ← hn₂]; exact hlt)))
   have h_pipe_WW : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
       {obF : Nat} {r₁ r₂ : ℤ} {s₁ s₂ offF offW : Nat},
       s₁ < s₂ → offF < offW →
@@ -5607,12 +5940,13 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
     obtain ⟨an₁, han₁, hpf₁, t0₁, idx₁, ht0₁, hget₁, hm₁⟩ := hEnd
     obtain ⟨an₂, han₂, t0₂, idx₂, rk₂, ht0₂, hrk₂, hget₂, hm₂⟩ := hSW (by omega)
     have ht0_eq : t0₁ = t0₂ := Fin.ext (by omega); subst ht0_eq
-    have hbef := DLF.before_of_rank_lt hths (t := t0₁) (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
-      (by dsimp only; unfold DLF.qBase at hrk₂ ⊢; omega)
+    have hbef := beforeWhen_of_sameThread_before hths hNCW (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
+      (DLF.before_of_rank_lt hths (t := t0₁) (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
+        (by dsimp only; unfold DLF.qBase at hrk₂ ⊢; omega))
     exact syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂ hbef
   have h_pipe_WR : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
       {obF obE st s₁ s₂ offF : Nat},
-      s₁ % 2 = st → s₂ % 2 = st → x.write = true → y.write = false →
+      s₁ % 2 = st → s₂ % 2 = st →
       (∃ an ∈ x.epoch.syncEnds, an.proxyFenced = true ∧
         ∃ (t0 : Fin (DLF.summary.numSyncThreads L cid M₀ cuts)) (idx : Nat), t0.1 = 0 ∧
           (DLF.threadProg n 0)[idx]? = some (.contrib (mbarObjId obF) 1, ((s₁ / 2 : Nat) : ℤ), DLF.qBase s₁ + offF) ∧
@@ -5629,76 +5963,85 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
           (DLF.summary.syncPlan L cid M₀ cuts).num e = ((s₂ / 2 : Nat) : ℤ) ∧
           DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
             cuts L cid M₀ ty iy an e) →
-      (∃ an ∈ y.epoch.syncEnds, ∃ e₁ eM,
+      (∃ an ∈ y.epoch.syncEnds, (y.async = true ∨ an.proxyFenced = true) ∧ ∃ e₁ eM,
         DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
           cuts L cid M₀ ty iy an e₁ ∧
-        (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+        (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId obE) ∧
         (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((s₂ / 2 : Nat) : ℤ)) →
       summary.SharedOrderedInCta cuts L cid M₀ x tx ix y ty iy := by
-    intro x y tx ty ix iy obF obE st s₁ s₂ offF hp1 hp2 hwx hwy hEndx hSMx hSy hEndy
+    intro x y tx ty ix iy obF obE st s₁ s₂ offF hp1 hp2 hEndx hSMx hSy hEndy
     by_cases hle : s₁ ≤ s₂
     · obtain ⟨an₁, han₁, hpf₁, t0, idx₁, ht0, hget₁, hm₁⟩ := hEndx
       obtain ⟨an₂, han₂, e₂, hw₂, hnum₂, hm₂⟩ := hSy
       obtain ⟨hc₁, _, hnum₁⟩ := DLF.contrib_of_getElem? hths (t := t0) (by rw [ht0]; exact hget₁)
-      have hbef := SyncModel.Before.of_contrib_le_wait hE hN hG1 hc₁ hw₂ (by rw [hnum₁, hnum₂]; omega)
+      have hbef := beforeWhen_of_contrib_le_mbar hths hE hW (by simp [mbarObjId]) hc₁ hw₂ (by rw [hnum₁, hnum₂]; omega)
       exact Or.inr (Or.inl (syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂ hbef))
-    · obtain ⟨an₂, han₂, e₂, eM, hm₂, hbef₁, hcM, hnumM⟩ := hEndy
+    · obtain ⟨an₂, han₂, hpx₂, e₂, eM, hm₂, hbef₁, hcM, hnumM⟩ := hEndy
       obtain ⟨an₁, han₁, t0, idx₁, ht0, hw₁, hnum₁, hm₁⟩ := hSMx (by omega)
-      have hbef₂ := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcM hw₁ (by rw [hnumM, hnum₁]; omega)
-      exact Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inl ⟨hwy, hwx⟩)) hm₂ hm₁ (hbef₁.trans hbef₂)))
+      have hbef₂ := beforeWhen_of_contrib_le_mbar hths hE hW (by simp [mbarObjId]) hcM hw₁ (by rw [hnumM, hnum₁]; omega)
+      exact Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr hpx₂) hm₂ hm₁ (hbef₁.trans hbef₂)))
   have h_mbarQ_chain : ∀ {st q₁ q₂ : Nat} {eM eW : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)},
       q₁ % 2 = st → q₂ % 2 = st → q₁ < q₂ → q₂ < n →
       (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if st = 0 then 16 else 24)) →
       (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((q₁ / 2 : Nat) : ℤ) →
       (DLF.summary.syncModel L cid M₀ cuts).waitObj? eW = some (mbarObjId (if st = 0 then 0 else 8)) →
       (DLF.summary.syncPlan L cid M₀ cuts).num eW = ((q₂ / 2 : Nat) : ℤ) →
-      (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) eM eW := by
+      (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+        (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) eM eW := by
     intro st q₁ q₂ eM eW hp1 hp2 hlt hq2 hcM hnM hwW hnW
     have hk : q₁ + 1 < n - 1 := by omega
     obtain ⟨idxE, hidxE⟩ := prodProg_mem_mbarEmptyQ_loop (n := n) hk
     obtain ⟨_, hwE, hnE⟩ := DLF.waitParity_of_getElem? hths (t := mkFin 0 (by omega)) hidxE
     obtain ⟨idxF, hidxF⟩ := prodProg_mem_mbarFullQ_loop (n := n) hk
     obtain ⟨hcF, _, hnF⟩ := DLF.contrib_of_getElem? hths (t := mkFin 0 (by omega)) hidxF
-    have h12 : (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts)
-        (mkFin 0 (by omega), idxE) (mkFin 0 (by omega), idxF) :=
-      DLF.before_of_rank_lt hths (t := mkFin 0 (by omega)) hidxE hidxF (by dsimp only; omega)
+    have h12 : (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+        (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin 0 (by omega), idxE) (mkFin 0 (by omega), idxF) :=
+      beforeWhen_of_sameThread_before hths hNCW hidxE hidxF
+        (DLF.before_of_rank_lt hths (t := mkFin 0 (by omega)) hidxE hidxF (by dsimp only; omega))
     by_cases hst0 : st = 0
     · have hk1 : (q₁ + 1) % 2 = 1 := by omega
       simp only [hst0, ↓reduceIte] at hcM hwW
       simp only [hk1, ↓reduceIte] at hwE hnE hcF hnF
-      have h1 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcM hwE (by rw [hnM, hnE]; omega)
-      have h2 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcF hwW (by rw [hnF, hnW]; omega)
+      have h1 := beforeWhen_of_contrib_le_mbar hths hE hW (by simp [mbarObjId]) hcM hwE (by rw [hnM, hnE]; omega)
+      have h2 := beforeWhen_of_contrib_le_mbar hths hE hW (by simp [mbarObjId]) hcF hwW (by rw [hnF, hnW]; omega)
       exact (h1.trans h12).trans h2
     · have hk0 : ¬((q₁ + 1) % 2 = 1) := by omega
       simp only [hst0, ↓reduceIte] at hcM hwW
       simp only [hk0, ↓reduceIte] at hwE hnE hcF hnF
-      have h1 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcM hwE (by rw [hnM, hnE]; omega)
-      have h2 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcF hwW (by rw [hnF, hnW]; omega)
+      have h1 := beforeWhen_of_contrib_le_mbar hths hE hW (by simp [mbarObjId]) hcM hwE (by rw [hnM, hnE]; omega)
+      have h2 := beforeWhen_of_contrib_le_mbar hths hE hW (by simp [mbarObjId]) hcF hwW (by rw [hnF, hnW]; omega)
       exact (h1.trans h12).trans h2
   have h_sKV_to_bar1 : ∀ {isK : Nat} {rT : ℤ} {e₁ e₂ : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)},
-      0 ≤ rT →
+      0 ≤ rT → 128 ≤ e₂.1.1 → e₂.1.1 < 384 →
       (DLF.summary.syncModel L cid M₀ cuts).contribObj? e₁ = some (mbarObjId (if isK = 0 then 32 else 0)) →
       (DLF.summary.syncPlan L cid M₀ cuts).num e₁ = 0 →
       (DLF.summary.syncModel L cid M₀ cuts).waitObj? e₂ = some (barObjId 1) →
       (DLF.summary.syncPlan L cid M₀ cuts).num e₂ = rT →
-      (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ e₂ := by
-    intro isK rT e₁ e₂ hrT hc₁ hn₁ hw₂ hn₂
+      (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+        (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ e₂ := by
+    intro isK rT e₁ e₂ hrT he2l he2h hc₁ hn₁ hw₂ hn₂
     obtain ⟨idxB, hidxB⟩ := (consProg_mem_bar1 (n := n) (t := 128) (r := 0) (by omega) (by omega) (by omega)).1
     obtain ⟨hcB, _, hnB⟩ := DLF.contrib_of_getElem? hths (t := mkFin 128 (by omega)) hidxB
-    have hB2 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcB hw₂ (by rw [hnB, hn₂]; exact hrT)
+    have hB2 := beforeWhen_of_contrib_le_wait_via_earlier hths hE hN hG1 hNCW hW (by decide) hcB hw₂ (by rw [hnB, hn₂]; exact hrT)
+      (fun _ => by
+        obtain ⟨i₀, hi₀⟩ := (consProg_mem_bar1 (n := n) (t := e₂.1.1) (r := 0) he2l he2h (by omega)).2
+        exact ⟨i₀, _, by rw [hnB]; exact hi₀⟩)
     by_cases hisK0 : isK = 0
     · simp only [hisK0, ↓reduceIte] at hc₁
       obtain ⟨idxM, hidxM⟩ := consProg_mem_mbarFullO (n := n) (t := 128) (q := 0) (by omega) (by omega) hn1
       obtain ⟨_, hwM, hnM⟩ := DLF.waitParity_of_getElem? hths (t := mkFin 128 (by omega)) hidxM
-      have h1M := SyncModel.Before.of_contrib_le_wait hE hN hG1 hc₁ (by simpa using hwM) (by simpa [hn₁] using hnM.symm.le)
-      have hMB := DLF.before_of_rank_lt hths (t := mkFin 128 (by omega)) hidxM hidxB (by dsimp only [DLF.cSlot, DLF.qBase]; omega)
+      have h1M := beforeWhen_of_contrib_le_mbar hths hE hW (by simp [mbarObjId]) hc₁ (by simpa using hwM) (by simpa [hn₁] using hnM.symm.le)
+      have hMB := beforeWhen_of_sameThread_before hths hNCW hidxM hidxB
+        (DLF.before_of_rank_lt hths (t := mkFin 128 (by omega)) hidxM hidxB (by dsimp only [DLF.cSlot, DLF.qBase]; omega))
       exact (h1M.trans hMB).trans hB2
     · simp only [hisK0, ↓reduceIte] at hc₁
       obtain ⟨idxM, hidxM⟩ := consProg_mem_mbarFullQ (n := n) (t := 128) (q := 0) (by omega) (by omega) hn1
       obtain ⟨_, hwM, hnM⟩ := DLF.waitParity_of_getElem? hths (t := mkFin 128 (by omega)) hidxM
-      have h1M := SyncModel.Before.of_contrib_le_wait hE hN hG1 hc₁ (by simpa using hwM) (by simpa [hn₁] using hnM.symm.le)
-      have hMB := DLF.before_of_rank_lt hths (t := mkFin 128 (by omega)) hidxM hidxB (by dsimp only [DLF.cSlot, DLF.qBase]; omega)
+      have h1M := beforeWhen_of_contrib_le_mbar hths hE hW (by simp [mbarObjId]) hc₁ (by simpa using hwM) (by simpa [hn₁] using hnM.symm.le)
+      have hMB := beforeWhen_of_sameThread_before hths hNCW hidxM hidxB
+        (DLF.before_of_rank_lt hths (t := mkFin 128 (by omega)) hidxM hidxB (by dsimp only [DLF.cSlot, DLF.qBase]; omega))
       exact (h1M.trans hMB).trans hB2
   have h_sdQ_WW : ∀ {wg q₁ q₂ : Nat} {eA eW : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)},
       q₁ < q₂ → q₂ < n →
@@ -5706,7 +6049,8 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       (DLF.summary.syncPlan L cid M₀ cuts).num eA = (q₁ : ℤ) →
       (DLF.summary.syncModel L cid M₀ cuts).waitObj? eW = some (barObjId (if wg = 0 then 9 else 10)) →
       (DLF.summary.syncPlan L cid M₀ cuts).num eW = (q₂ : ℤ) →
-      (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) eA eW := by
+      (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+        (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) eA eW := by
     intro wg q₁ q₂ eA eW hlt hq2 hcA hnA hwW hnW
     by_cases hwg0 : wg = 0
     · simp only [hwg0, ↓reduceIte] at hcA hwW
@@ -5714,18 +6058,34 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       obtain ⟨hwA, hnA'⟩ := DLF.waitRound_of_getElem? hths (t := mkFin 32 (by omega)) hidxA
       obtain ⟨idxW, hidxW⟩ := (g2Prog_mem_barW (n := n) (t := 32) (q := q₂) (by omega) (by omega) hq2).1
       obtain ⟨hcW, _, hnW'⟩ := DLF.contrib_of_getElem? hths (t := mkFin 32 (by omega)) hidxW
-      have h1 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcA hwA (by rw [hnA, hnA'])
-      have h2 := DLF.before_of_rank_lt hths (t := mkFin 32 (by omega)) hidxA hidxW (by dsimp only [DLF.qBase]; omega)
-      have h3 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcW hwW (by rw [hnW', hnW])
+      have h1 : (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) eA (mkFin 32 (by omega), idxA) :=
+        SyncModel.BeforeWhen.of_edge (.phase hcA hwA (by rw [hnA, hnA'])
+          ⟨fun _ => show 32 < 384 by omega, fun _ o' ho' => by rw [hcA, Option.some.injEq] at ho'; subst ho'; decide, fun _ _ => allMbarRel_dlf⟩)
+      have h2 := beforeWhen_of_sameThread_before hths hNCW hidxA hidxW
+        (DLF.before_of_rank_lt hths (t := mkFin 32 (by omega)) hidxA hidxW (by dsimp only [DLF.qBase]; omega))
+      have hctaW := cta_of_waitObj_noncopy hths hwW (by decide)
+      have h3 : (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin 32 (by omega), idxW) eW :=
+        SyncModel.BeforeWhen.of_edge (.phase hcW hwW (by rw [hnW', hnW])
+          ⟨fun _ => hctaW, fun _ o' ho' => by rw [hcW, Option.some.injEq] at ho'; subst ho'; decide, fun _ _ => allMbarRel_dlf⟩)
       exact (h1.trans h2).trans h3
     · simp only [hwg0, ↓reduceIte] at hcA hwW
       obtain ⟨idxA, hidxA⟩ := (g2Prog_mem_barA (n := n) (t := 32) (q := q₁) (by omega) (by omega) (by omega)).2
       obtain ⟨hwA, hnA'⟩ := DLF.waitRound_of_getElem? hths (t := mkFin 32 (by omega)) hidxA
       obtain ⟨idxW, hidxW⟩ := (g2Prog_mem_barW (n := n) (t := 32) (q := q₂) (by omega) (by omega) hq2).2
       obtain ⟨hcW, _, hnW'⟩ := DLF.contrib_of_getElem? hths (t := mkFin 32 (by omega)) hidxW
-      have h1 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcA hwA (by rw [hnA, hnA'])
-      have h2 := DLF.before_of_rank_lt hths (t := mkFin 32 (by omega)) hidxA hidxW (by dsimp only [DLF.qBase]; omega)
-      have h3 := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcW hwW (by rw [hnW', hnW])
+      have h1 : (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) eA (mkFin 32 (by omega), idxA) :=
+        SyncModel.BeforeWhen.of_edge (.phase hcA hwA (by rw [hnA, hnA'])
+          ⟨fun _ => show 32 < 384 by omega, fun _ o' ho' => by rw [hcA, Option.some.injEq] at ho'; subst ho'; decide, fun _ _ => allMbarRel_dlf⟩)
+      have h2 := beforeWhen_of_sameThread_before hths hNCW hidxA hidxW
+        (DLF.before_of_rank_lt hths (t := mkFin 32 (by omega)) hidxA hidxW (by dsimp only [DLF.qBase]; omega))
+      have hctaW := cta_of_waitObj_noncopy hths hwW (by decide)
+      have h3 : (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin 32 (by omega), idxW) eW :=
+        SyncModel.BeforeWhen.of_edge (.phase hcW hwW (by rw [hnW', hnW])
+          ⟨fun _ => hctaW, fun _ o' ho' => by rw [hcW, Option.some.injEq] at ho'; subst ho'; decide, fun _ _ => allMbarRel_dlf⟩)
       exact (h1.trans h2).trans h3
   have hcross : ∀ {b₁ b₂ : SmemBuf},
       (∀ a, evalInt (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some a → InSmemBuf b₁ a a₁.bytes) →
@@ -5756,7 +6116,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       · exact Or.inl (Or.inr (Or.inr (h_pipe_WW hgt (by omega) hE₂ hSW₁)))
     | qPipeRead st₂ s₂ hst₂ hs₂ hp₂ hw₂ had₂ hS₂ hE₂ =>
       by_cases hst : st₁ = st₂
-      · subst hst; exact Or.inl (h_pipe_WR hp₁ hp₂ hw₁ hw₂ hE₁ hSM₁ hS₂ hE₂)
+      · subst hst; exact Or.inl (h_pipe_WR hp₁ hp₂ hE₁ hSM₁ hS₂ hE₂)
       · exact hcross hb₁ (fun b h => inBuf_qPipeRead hst₂ (had₂ b h)) (by unfold qPipeBuf; split_ifs <;> first | decide | omega)
     | oPipeWrite st₂ k₂ s₂ hst₂ hk₂ hs₂ hp₂ ht₂ hpt₂ hi₂ hw₂ has₂ hB₂ hit₂ had₂ hE₂ hSM₂ hSW₂ =>
       exact hcross hb₁ (fun b h => inBuf_oPipeWrite hst₂ hk₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -5764,7 +6124,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       exact hcross hb₁ (fun b h => inBuf_oPipeRead hst₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
     | sKVWrite ik₂ h₂ hik₂ hh₂ ht₂ hpt₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hE₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVRead (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -5783,7 +6143,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
     cases hc₂ with
     | qPipeWrite st₂ k₂ s₂ hst₂ hk₂ hs₂ hp₂ ht₂ hpt₂ hi₂ hw₂ has₂ hB₂ hit₂ had₂ hE₂ hSM₂ hSW₂ =>
       by_cases hst : st₁ = st₂
-      · subst hst; exact Or.inl (h_pipe_WR hp₂ hp₁ hw₂ hw₁ hE₂ hSM₂ hS₁ hE₁).symm
+      · subst hst; exact Or.inl (h_pipe_WR hp₂ hp₁ hE₂ hSM₂ hS₁ hE₁).symm
       · exact hcross hb₁ (fun b h => inBuf_qPipeWrite hst₂ hk₂ hB₂ (had₂ b h)) (by unfold qPipeBuf; split_ifs <;> first | decide | omega)
     | qPipeRead st₂ s₂ hst₂ hs₂ hp₂ hw₂ had₂ hS₂ hE₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
@@ -5793,7 +6153,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sKVWrite ik₂ h₂ hik₂ hh₂ ht₂ hpt₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hE₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -5830,11 +6190,11 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       · exact Or.inl (Or.inr (Or.inr (h_pipe_WW hgt (by omega) hE₂ hSW₁)))
     | oPipeRead st₂ s₂ hst₂ hs₂ hp₂ hw₂ had₂ hS₂ hE₂ =>
       by_cases hst : st₁ = st₂
-      · subst hst; exact Or.inl (h_pipe_WR hp₁ hp₂ hw₁ hw₂ hE₁ hSM₁ hS₂ hE₂)
+      · subst hst; exact Or.inl (h_pipe_WR hp₁ hp₂ hE₁ hSM₁ hS₂ hE₂)
       · exact hcross hb₁ (fun b h => inBuf_oPipeRead hst₂ (had₂ b h)) (by unfold oPipeBuf; split_ifs <;> first | decide | omega)
     | sKVWrite ik₂ h₂ hik₂ hh₂ ht₂ hpt₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hE₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVRead (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -5857,13 +6217,13 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | oPipeWrite st₂ k₂ s₂ hst₂ hk₂ hs₂ hp₂ ht₂ hpt₂ hi₂ hw₂ has₂ hB₂ hit₂ had₂ hE₂ hSM₂ hSW₂ =>
       by_cases hst : st₁ = st₂
-      · subst hst; exact Or.inl (h_pipe_WR hp₂ hp₁ hw₂ hw₁ hE₂ hSM₂ hS₁ hE₁).symm
+      · subst hst; exact Or.inl (h_pipe_WR hp₂ hp₁ hE₂ hSM₂ hS₁ hE₁).symm
       · exact hcross hb₁ (fun b h => inBuf_oPipeWrite hst₂ hk₂ hB₂ (had₂ b h)) (by unfold oPipeBuf; split_ifs <;> first | decide | omega)
     | oPipeRead st₂ s₂ hst₂ hs₂ hp₂ hw₂ had₂ hS₂ hE₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sKVWrite ik₂ h₂ hik₂ hh₂ ht₂ hpt₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hE₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -5896,28 +6256,28 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
           by_cases hik1 : ik₁ = 0 <;> by_cases hik2 : ik₂ = 0 <;>
             simp only [hik1, hik2, ↓reduceIte] at h₁' h₂' <;>
             exact disjointMod_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₁, han₁, hpf₁, e₁, hc₁', hn₁, hm₁⟩ := hE₁
         obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hS₂
-        exact Or.inl (Or.inr (Or.inl (h_one_hop (le_refl 0) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+        exact Or.inl (Or.inr (Or.inl (h_one_hop_eq (by simp [mbarObjId]; split_ifs <;> decide) rfl ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
       · exact hcross hb₁ (fun b h => inBuf_sKVRead (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₁, han₁, hpf₁, e₁, hc₁', hn₁, hm₁⟩ := hE₁
-        obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSB1₂
+        obtain ⟨an₂, han₂, e₂, he₂, hw₂', hn₂, hm₂⟩ := hSB1₂
         exact Or.inl (Or.inr (Or.inl (syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂
-          (h_sKV_to_bar1 (by split_ifs <;> omega) hc₁' hn₁ hw₂' hn₂))))
+          (h_sKV_to_bar1 (by split_ifs <;> omega) (by omega) (by omega) hc₁' hn₁ hw₂' hn₂))))
       · exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
     | sdKVRead ik₂ hik₂ hw₂ has₂ hB₂ had₂ hSB1₂ =>
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₁, han₁, hpf₁, e₁, hc₁', hn₁, hm₁⟩ := hE₁
-        obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSB1₂
+        obtain ⟨an₂, han₂, e₂, he₂, hw₂', hn₂, hm₂⟩ := hSB1₂
         exact Or.inl (Or.inr (Or.inl (syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂
-          (h_sKV_to_bar1 (by split_ifs <;> omega) hc₁' hn₁ hw₂' hn₂))))
+          (h_sKV_to_bar1 (by split_ifs <;> omega) he₂.1 he₂.2 hc₁' hn₁ hw₂' hn₂))))
       · exact hcross hb₁ (fun b h => inBuf_sdKVRead hB₂ (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
     | sdSWrite st₂ s₂ q₂ hst₂ hs₂ hq₂ hpar₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSQ₂ hEB5₂ hEQ₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdSWrite hst₂ hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -5927,7 +6287,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       exact hcross hb₁ (fun b h => inBuf_sdQWrite hwg₂ hs₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
     | sdQRead wg₂ q₂ hwg₂ hq₂ hw₂ has₂ hB₂ had₂ hSA₂ hEW₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdQRead hwg₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-  | sKVRead ik₁ hik₁ hw₁ had₁ hS₁ hEB1₁ =>
+  | sKVRead ik₁ hik₁ hw₁ has₁ had₁ hS₁ hEB1₁ =>
     have hb₁ := fun a h => inBuf_sKVRead (had₁ a h)
     cases hc₂ with
     | qPipeWrite st₂ k₂ s₂ hst₂ hk₂ hs₂ hp₂ ht₂ hpt₂ hi₂ hw₂ has₂ hB₂ hit₂ had₂ hE₂ hSM₂ hSW₂ =>
@@ -5943,16 +6303,20 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       · subst heq
         obtain ⟨an₂, han₂, hpf₂, e₂, hc₂', hn₂, hm₂⟩ := hE₂
         obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hS₁
-        exact Or.inl (Or.inr (Or.inr (h_one_hop (le_refl 0) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂', hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+        exact Or.inl (Or.inr (Or.inr (h_one_hop_eq (by simp [mbarObjId]; split_ifs <;> decide) rfl ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂', hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
       · exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₁, han₁, e₁, hc₁', hn₁, hm₁⟩ := hEB1₁
-        obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSB1₂
-        exact Or.inl (Or.inr (Or.inl (h_one_hop (by split_ifs <;> omega) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inl ⟨hw₁, hw₂⟩), ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+        obtain ⟨an₂, han₂, e₂, he₂, hw₂', hn₂, hm₂⟩ := hSB1₂
+        exact Or.inl (Or.inr (Or.inl (h_one_hop_bar (by decide) (by split_ifs <;> omega)
+          ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inl has₁), ⟨e₁, hc₁', hn₁, hm₁⟩,
+           ⟨e₂, hw₂', hn₂, fun _ => by
+             obtain ⟨i₀, hi₀⟩ := (consProg_mem_bar1 (n := n) (t := e₂.1.1) (r := 0) (by omega) (by omega) (by omega)).2
+             exact ⟨i₀, _, hi₀⟩, hm₂⟩⟩)))
       · exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
     | sdKVRead ik₂ hik₂ hw₂ has₂ hB₂ had₂ hSB1₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
@@ -5979,16 +6343,20 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₂, han₂, hpf₂, e₂, hc₂', hn₂, hm₂⟩ := hE₂
-        obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSB1₁
+        obtain ⟨an₁, han₁, e₁, he₁, hw₁', hn₁, hm₁⟩ := hSB1₁
         exact Or.inl (Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inr hpf₂)) hm₂ hm₁
-          (h_sKV_to_bar1 (by split_ifs <;> omega) hc₂' hn₂ hw₁' hn₁))))
+          (h_sKV_to_bar1 (by split_ifs <;> omega) (by omega) (by omega) hc₂' hn₂ hw₁' hn₁))))
       · exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₂, han₂, e₂, hc₂', hn₂, hm₂⟩ := hEB1₂
-        obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSB1₁
-        exact Or.inl (Or.inr (Or.inr (h_one_hop (by split_ifs <;> omega) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inl ⟨hw₂, hw₁⟩), ⟨e₂, hc₂', hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+        obtain ⟨an₁, han₁, e₁, he₁, hw₁', hn₁, hm₁⟩ := hSB1₁
+        exact Or.inl (Or.inr (Or.inr (h_one_hop_bar (by decide) (by split_ifs <;> omega)
+          ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inl has₂), ⟨e₂, hc₂', hn₂, hm₂⟩,
+           ⟨e₁, hw₁', hn₁, fun _ => by
+             obtain ⟨i₀, hi₀⟩ := (consProg_mem_bar1 (n := n) (t := e₁.1.1) (r := 0) (by omega) (by omega) (by omega)).2
+             exact ⟨i₀, _, hi₀⟩, hm₁⟩⟩)))
       · exact hcross hb₁ (fun b h => inBuf_sKVRead (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       by_cases heq : ik₁ = ik₂
@@ -6009,8 +6377,8 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₁, han₁, hpf₁, e₁, hc₁', hn₁, hm₁⟩ := hEB1₁
-        obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSB1₂
-        exact Or.inl (Or.inr (Or.inl (h_one_hop (le_refl _) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+        obtain ⟨an₂, han₂, e₂, _, hw₂', hn₂, hm₂⟩ := hSB1₂
+        exact Or.inl (Or.inr (Or.inl (h_one_hop_eq (by decide) rfl ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
       · exact hcross hb₁ (fun b h => inBuf_sdKVRead hB₂ (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
     | sdSWrite st₂ s₂ q₂ hst₂ hs₂ hq₂ hpar₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSQ₂ hEB5₂ hEQ₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdSWrite hst₂ hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -6035,18 +6403,18 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₂, han₂, hpf₂, e₂, hc₂', hn₂, hm₂⟩ := hE₂
-        obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSB1₁
+        obtain ⟨an₁, han₁, e₁, he₁, hw₁', hn₁, hm₁⟩ := hSB1₁
         exact Or.inl (Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inr hpf₂)) hm₂ hm₁
-          (h_sKV_to_bar1 (by split_ifs <;> omega) hc₂' hn₂ hw₁' hn₁))))
+          (h_sKV_to_bar1 (by split_ifs <;> omega) he₁.1 he₁.2 hc₂' hn₂ hw₁' hn₁))))
       · exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       by_cases heq : ik₁ = ik₂
       · subst heq
         obtain ⟨an₂, han₂, hpf₂, e₂, hc₂', hn₂, hm₂⟩ := hEB1₂
-        obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSB1₁
-        exact Or.inl (Or.inr (Or.inr (h_one_hop (le_refl _) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂', hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+        obtain ⟨an₁, han₁, e₁, _, hw₁', hn₁, hm₁⟩ := hSB1₁
+        exact Or.inl (Or.inr (Or.inr (h_one_hop_eq (by decide) rfl ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂', hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
       · exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by unfold kvBuf; split_ifs <;> first | decide | omega)
     | sdKVRead ik₂ hik₂ hw₂ has₂ hB₂ had₂ hSB1₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
@@ -6071,7 +6439,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       exact hcross hb₁ (fun b h => inBuf_oPipeRead hst₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
     | sKVWrite ik₂ h₂ hik₂ hh₂ ht₂ hpt₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hE₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVRead (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -6105,12 +6473,16 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       · subst hst
         by_cases hle : q₁ ≤ q₂
         · obtain ⟨an₁, han₁, hpf₁, e₁, hc₁', hn₁, hm₁⟩ := hEB5₁
-          obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSB5₂
-          exact Or.inl (Or.inr (Or.inl (h_one_hop (by omega) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+          obtain ⟨an₂, han₂, e₂, he₂, hw₂', hn₂, hm₂⟩ := hSB5₂
+          exact Or.inl (Or.inr (Or.inl (h_one_hop_bar (by decide) (by omega)
+            ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁', hn₁, hm₁⟩,
+             ⟨e₂, hw₂', hn₂, fun _ => by
+               obtain ⟨i₀, hi₀⟩ := (consProg_mem_bar5 (n := n) (t := e₂.1.1) (q := q₁) he₂.1 he₂.2 hq₁).2
+               exact ⟨i₀, _, hi₀⟩, hm₂⟩⟩)))
         · obtain ⟨an₂, han₂, e₂, eM, hm₂, hbef₁, hcM, hnM⟩ := hEQ₂
           obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSQ₁
           have hbef₂ := h_mbarQ_chain hpar₂ hpar₁ (by omega) hq₁ hcM hnM hw₁' hn₁
-          exact Or.inl (Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inl ⟨hw₂, hw₁⟩)) hm₂ hm₁ (hbef₁.trans hbef₂))))
+          exact Or.inl (Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inl has₂)) hm₂ hm₁ (hbef₁.trans hbef₂))))
       · exact hcross hb₁ (fun b h => inBuf_sdSRead hst₂ hB₂ (had₂ b h)) (by unfold sdSBuf; split_ifs <;> first | decide | omega)
     | sdQWrite wg₂ s₂ q₂ hwg₂ hs₂ hq₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSW₂ hEA₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdQWrite hwg₂ hs₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -6129,7 +6501,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sKVWrite ik₂ h₂ hik₂ hh₂ ht₂ hpt₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hE₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -6140,12 +6512,16 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       · subst hst
         by_cases hle : q₂ ≤ q₁
         · obtain ⟨an₂, han₂, hpf₂, e₂, hc₂', hn₂, hm₂⟩ := hEB5₂
-          obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSB5₁
-          exact Or.inl (Or.inr (Or.inr (h_one_hop (by omega) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂', hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+          obtain ⟨an₁, han₁, e₁, he₁, hw₁', hn₁, hm₁⟩ := hSB5₁
+          exact Or.inl (Or.inr (Or.inr (h_one_hop_bar (by decide) (by omega)
+            ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂', hn₂, hm₂⟩,
+             ⟨e₁, hw₁', hn₁, fun _ => by
+               obtain ⟨i₀, hi₀⟩ := (consProg_mem_bar5 (n := n) (t := e₁.1.1) (q := q₂) he₁.1 he₁.2 hq₂).2
+               exact ⟨i₀, _, hi₀⟩, hm₁⟩⟩)))
         · obtain ⟨an₁, han₁, e₁, eM, hm₁, hbef₁, hcM, hnM⟩ := hEQ₁
           obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSQ₂
           have hbef₂ := h_mbarQ_chain hpar₁ hpar₂ (by omega) hq₂ hcM hnM hw₂' hn₂
-          exact Or.inl (Or.inr (Or.inl (syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inl ⟨hw₁, hw₂⟩)) hm₁ hm₂ (hbef₁.trans hbef₂))))
+          exact Or.inl (Or.inr (Or.inl (syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inl has₁)) hm₁ hm₂ (hbef₁.trans hbef₂))))
       · exact hcross hb₁ (fun b h => inBuf_sdSWrite hst₂ hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by unfold sdSBuf; split_ifs <;> first | decide | omega)
     | sdSRead st₂ q₂ hst₂ hq₂ hpar₂ hw₂ has₂ hB₂ had₂ hSB5₂ hEQ₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
@@ -6166,7 +6542,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       exact hcross hb₁ (fun b h => inBuf_oPipeRead hst₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
     | sKVWrite ik₂ h₂ hik₂ hh₂ ht₂ hpt₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hE₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVRead (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -6181,7 +6557,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       · subst hwg
         rcases lt_trichotomy q₁ q₂ with hlt | heq | hgt
         · obtain ⟨an₁, han₁, hpf₁, e₁, hc₁', hn₁, hm₁⟩ := hEA₁
-          obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSW₂
+          obtain ⟨an₂, han₂, e₂, _, hw₂', hn₂, hm₂⟩ := hSW₂
           exact Or.inl (Or.inr (Or.inl (syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂
             (h_sdQ_WW hlt hq₂ hc₁' hn₁ hw₂' hn₂))))
         · subst heq
@@ -6191,7 +6567,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
               have h₁' := had₁ a ha; have h₂' := had₂ b hb
               exact disjointMod_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
         · obtain ⟨an₂, han₂, hpf₂, e₂, hc₂', hn₂, hm₂⟩ := hEA₂
-          obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSW₁
+          obtain ⟨an₁, han₁, e₁, _, hw₁', hn₁, hm₁⟩ := hSW₁
           exact Or.inl (Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inr hpf₂)) hm₂ hm₁
             (h_sdQ_WW hgt hq₁ hc₂' hn₂ hw₁' hn₁))))
       · exact hcross hb₁ (fun b h => inBuf_sdQWrite hwg₂ hs₂ hB₂ (had₂ b h)) (by unfold sdQBuf; split_ifs <;> first | decide | omega)
@@ -6200,11 +6576,24 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       · subst hwg
         by_cases hle : q₁ ≤ q₂
         · obtain ⟨an₁, han₁, hpf₁, e₁, hc₁', hn₁, hm₁⟩ := hEA₁
-          obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSA₂
-          exact Or.inl (Or.inr (Or.inl (h_one_hop (by omega) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+          obtain ⟨an₂, han₂, e₂, he₂, hw₂', hn₂, hm₂⟩ := hSA₂
+          exact Or.inl (Or.inr (Or.inl (h_one_hop_bar (by split_ifs <;> decide) (by omega)
+            ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁', hn₁, hm₁⟩,
+             ⟨e₂, hw₂', hn₂, fun _ => by
+               by_cases hwg0 : wg₁ = 0
+               · simp only [hwg0, ↓reduceIte]
+                 obtain ⟨i₀, hi₀⟩ := (g2Prog_mem_barA (n := n) (t := e₂.1.1) (q := q₁) he₂.1 he₂.2 hq₁).1
+                 exact ⟨i₀, _, hi₀⟩
+               · simp only [hwg0, ↓reduceIte]
+                 obtain ⟨i₀, hi₀⟩ := (g2Prog_mem_barA (n := n) (t := e₂.1.1) (q := q₁) he₂.1 he₂.2 hq₁).2
+                 exact ⟨i₀, _, hi₀⟩, hm₂⟩⟩)))
         · obtain ⟨an₂, han₂, e₂, hc₂', hn₂, hm₂⟩ := hEW₂ (by omega)
-          obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSW₁
-          exact Or.inl (Or.inr (Or.inr (h_one_hop (by omega) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inl ⟨hw₂, hw₁⟩), ⟨e₂, hc₂', hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+          obtain ⟨an₁, han₁, e₁, he₁, hw₁', hn₁, hm₁⟩ := hSW₁
+          exact Or.inl (Or.inr (Or.inr (h_one_hop_bar (by split_ifs <;> decide) (by omega)
+            ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inl has₂), ⟨e₂, hc₂', hn₂, hm₂⟩,
+             ⟨e₁, hw₁', hn₁, fun _ => by
+               obtain ⟨i₀, hi₀⟩ := consProg_mem_barW (n := n) (t := e₁.1.1) (q := q₂ + 1) (by omega) (by omega) (by omega)
+               exact ⟨i₀, _, by simpa [he₁, show (t₁ < 256) ↔ wg₁ = 0 by omega] using hi₀⟩, hm₁⟩⟩)))
       · exact hcross hb₁ (fun b h => inBuf_sdQRead hwg₂ hB₂ (had₂ b h)) (by unfold sdQBuf; split_ifs <;> first | decide | omega)
   | sdQRead wg₁ q₁ hwg₁ hq₁ hw₁ has₁ hB₁ had₁ hSA₁ hEW₁ =>
     have hb₁ := fun a h => inBuf_sdQRead hwg₁ hB₁ (had₁ a h)
@@ -6219,7 +6608,7 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sKVWrite ik₂ h₂ hik₂ hh₂ ht₂ hpt₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hE₂ =>
       exact hcross hb₁ (fun b h => inBuf_sKVWrite hik₂ hh₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
-    | sKVRead ik₂ hik₂ hw₂ had₂ hS₂ hEB1₂ =>
+    | sKVRead ik₂ hik₂ hw₂ has₂ had₂ hS₂ hEB1₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
     | sdKVWrite ik₂ s₂ hik₂ hs₂ htl₂ hth₂ hp₂ hit₂ hi₂ hw₂ has₂ hB₂ had₂ hSB1₂ hEB1₂ =>
       exact hcross hb₁ (fun b h => inBuf_sdKVWrite hs₂ htl₂ hth₂ hp₂ hB₂ (had₂ b h)) (by dsimp only [qPipeBuf, oPipeBuf, kvBuf, sdSBuf, sdQBuf]; split_ifs <;> decide)
@@ -6234,11 +6623,24 @@ private theorem shared_drf_from_classify {L : Launch ℝ} {M₀ : Mem ℝ} {cuts
       · subst hwg
         by_cases hle : q₂ ≤ q₁
         · obtain ⟨an₂, han₂, hpf₂, e₂, hc₂', hn₂, hm₂⟩ := hEA₂
-          obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSA₁
-          exact Or.inl (Or.inr (Or.inr (h_one_hop (by omega) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂', hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+          obtain ⟨an₁, han₁, e₁, he₁, hw₁', hn₁, hm₁⟩ := hSA₁
+          exact Or.inl (Or.inr (Or.inr (h_one_hop_bar (by split_ifs <;> decide) (by omega)
+            ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂', hn₂, hm₂⟩,
+             ⟨e₁, hw₁', hn₁, fun _ => by
+               by_cases hwg0 : wg₁ = 0
+               · simp only [hwg0, ↓reduceIte]
+                 obtain ⟨i₀, hi₀⟩ := (g2Prog_mem_barA (n := n) (t := e₁.1.1) (q := q₂) he₁.1 he₁.2 hq₂).1
+                 exact ⟨i₀, _, hi₀⟩
+               · simp only [hwg0, ↓reduceIte]
+                 obtain ⟨i₀, hi₀⟩ := (g2Prog_mem_barA (n := n) (t := e₁.1.1) (q := q₂) he₁.1 he₁.2 hq₂).2
+                 exact ⟨i₀, _, hi₀⟩, hm₁⟩⟩)))
         · obtain ⟨an₁, han₁, e₁, hc₁', hn₁, hm₁⟩ := hEW₁ (by omega)
-          obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSW₂
-          exact Or.inl (Or.inr (Or.inl (h_one_hop (by omega) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inl ⟨hw₁, hw₂⟩), ⟨e₁, hc₁', hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+          obtain ⟨an₂, han₂, e₂, he₂, hw₂', hn₂, hm₂⟩ := hSW₂
+          exact Or.inl (Or.inr (Or.inl (h_one_hop_bar (by split_ifs <;> decide) (by omega)
+            ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inl has₁), ⟨e₁, hc₁', hn₁, hm₁⟩,
+             ⟨e₂, hw₂', hn₂, fun _ => by
+               obtain ⟨i₀, hi₀⟩ := consProg_mem_barW (n := n) (t := e₂.1.1) (q := q₁ + 1) (by omega) (by omega) (by omega)
+               exact ⟨i₀, _, by simpa [he₂, show (t₂ < 256) ↔ wg₁ = 0 by omega] using hi₀⟩, hm₂⟩⟩)))
       · exact hcross hb₁ (fun b h => inBuf_sdQWrite hwg₂ hs₂ hB₂ (had₂ b h)) (by unfold sdQBuf; split_ifs <;> first | decide | omega)
     | sdQRead wg₂ q₂ hwg₂ hq₂ hw₂ has₂ hB₂ had₂ hSA₂ hEW₂ =>
       rcases hwr with h | h <;> simp only [hw₁, hw₂] at h <;> cases h
@@ -6348,10 +6750,10 @@ theorem shared_drf :
       obtain ⟨hsz, hths⟩ := DLF.ths_spec hSafe hn_hi
         (fun t => (ht_all t).1) (fun t => (ht_all t).2.1)
         (fun t => (ht_all t).2.2.1) (fun t => (ht_all t).2.2.2)
-      obtain ⟨hE, hN, hG1, _, _, _⟩ := DLF.dlf_six_conditions L M₀ sz s inp cuts cid hSafe hL_dlf hM hSpec hpre hcuts_dlf hcid
-      have hc₁ := classify_occ hz0_lo hz0_hi hp0 htid ht3_0 hz3_lo hz3_hi hz3_s_lo hz3_s_hi rfl hn1 hn_hi hsz hths ha₁ hocc₁
-      have hc₂ := classify_occ hz0_lo hz0_hi hp0 htid ht3_0 hz3_lo hz3_hi hz3_s_lo hz3_s_hi rfl hn1 hn_hi hsz hths ha₂ hocc₂
-      rcases shared_drf_from_classify hn1 hsz hths hE hN hG1 hwr hne hc₁ hc₂ with hord | hdisj
+      obtain ⟨hE, hN, hG1, _, hNCW, hW⟩ := DLF.dlf_six_conditions L M₀ sz s inp cuts cid hSafe hL_dlf hM hSpec hpre hcuts_dlf hcid
+      have hc₁ := classify_occ hz0_lo hz0_hi hp0 htid ht3_0 hz3_lo hz3_hi hz3_s_lo hz3_s_hi rfl hn1 hn_hi hsz hths hNCW ha₁ hocc₁
+      have hc₂ := classify_occ hz0_lo hz0_hi hp0 htid ht3_0 hz3_lo hz3_hi hz3_s_lo hz3_s_hi rfl hn1 hn_hi hsz hths hNCW ha₂ hocc₂
+      rcases shared_drf_from_classify hn1 hsz hths hE hN hG1 hNCW hW hwr hne hc₁ hc₂ with hord | hdisj
       · exact Or.inl hord
       · exact Or.inr fun a b ha hb => Or.inl (hdisj a b ha hb)
 

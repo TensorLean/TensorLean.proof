@@ -1,5 +1,6 @@
 import FA4.FlashAttentionForwardSm90.sm90_19ccf74341.Internal.DRF.Summary
 import FA4.FlashAttentionForwardSm90.sm90_19ccf74341.Internal.DLF.Certificate
+import Reconstruct.DlfDrf.ProofTrack
 
 /-! Standalone, `ProofCore`-only Data-Race-Freedom & DRF-SC proof for Hopper
 `FlashAttentionForwardSm90` (sm90, `19ccf74341`), instantiating `summary`
@@ -2854,6 +2855,200 @@ private def consGroupBase (t : Nat) : Nat :=
   else if t < 256 then (if t % 32 = 0 then 124 else 180)
   else (if t % 32 = 0 then 236 else 292)
 
+private theorem allMbarRel_dlf : DrfSummary.allMbarArrivesReleasing DLF.summary = true := by
+  simp [DrfSummary.allMbarArrivesReleasing, DLF.summary, DrfSummary.itemsAllMbarArrivesReleasing]
+
+private theorem evalItemsDyn_no_waitRound_mbar (tid : Nat) (env : Var → Option (Val ℝ)) (M₀ : Mem ℝ) :
+    ∀ (items : List SyncItemSummary) (iters : List (Nat × Nat)) (st : DlfSummary.DynEvalState),
+      (∀ p ∈ (DlfSummary.evalItemsDyn tid env M₀ iters st items).1, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) ∧
+      (∀ cp ∈ (DlfSummary.evalItemsDyn tid env M₀ iters st items).2.1, ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0)
+  | [], _, _ => by simp [DlfSummary.evalItemsDyn]
+  | item :: rest, iters, st => by
+    have hcur : ∀ (a : List (SyncAct × ℤ)) (c : List (List (SyncAct × ℤ))) (st1 : DlfSummary.DynEvalState),
+        (∀ p ∈ a, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) →
+        (∀ cp ∈ c, ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) →
+        (∀ p ∈ (a ++ (DlfSummary.evalItemsDyn tid env M₀ iters st1 rest).1), ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) ∧
+        (∀ cp ∈ (c ++ (DlfSummary.evalItemsDyn tid env M₀ iters st1 rest).2.1), ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) := by
+      intro a c st1 ha hc
+      have hrest := evalItemsDyn_no_waitRound_mbar tid env M₀ rest iters st1
+      exact ⟨fun p hp o ho => by rcases List.mem_append.mp hp with h1 | h2; exact ha p h1 o ho; exact hrest.1 p h2 o ho,
+        fun cp hcp p hp o ho => by rcases List.mem_append.mp hcp with h1 | h2; exact hc cp h1 p hp o ho; exact hrest.2 cp h2 p hp o ho⟩
+    unfold DlfSummary.evalItemsDyn
+    dsimp only
+    cases item with
+    | op _ _ guard op numTerm =>
+      dsimp only
+      split_ifs
+      · exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+      · cases op with
+        | barSync id _ =>
+          exact hcur _ _ _ (fun p hp o ho => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; cases ho; cases ho; simp [barObjId]) (fun _ h => by cases h)
+        | barSyncNum id _ =>
+          exact hcur _ _ _ (fun p hp o ho => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; cases ho; cases ho; simp [barObjId]) (fun _ h => by cases h)
+        | warpSyncNum objIdx _ =>
+          exact hcur _ _ _ (fun p hp o ho => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl; cases ho; cases ho; simp [warpObjId]) (fun _ h => by cases h)
+        | barArrive _ _ | mbarArrive _ _ _ _ | mbarWaitParity _ _ | wgIssue _ =>
+          exact hcur _ _ _ (fun p hp o ho => by simp at hp; rcases hp with rfl; cases ho) (fun _ h => by cases h)
+        | mbarExpectTx _ _ | wgCommit _ =>
+          exact hcur [] [] _ (fun _ h => by cases h) (fun _ h => by cases h)
+        | tmaLoad b bt =>
+          exact hcur _ _ _ (fun p hp o ho => by simp at hp; rcases hp with rfl; cases ho)
+            (fun cp hcp p hp o ho => by simp at hcp; subst hcp; simp at hp; rcases hp with rfl | rfl <;> cases ho)
+        | wgWait w keep =>
+          dsimp only
+          cases ((st.wgCommits.lookup w).getD [])[keep]? with
+          | none => exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+          | some m =>
+            dsimp only
+            split_ifs
+            · exact hcur _ _ _ (fun p hp o ho => by simp at hp; rcases hp with rfl; cases ho) (fun _ h => by cases h)
+            · exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+        | warpCollective _ _ | barSyncAt _ _ | cpIssue _ _ | cpWait _ | tmaLoadAt _ _ _
+        | mbarArriveDyn _ _ _ _ | mbarWaitParityDyn _ _ | tmaLoadDyn _ _ _ =>
+          exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+    | loop depth _ _ guard trips _ body =>
+      dsimp only
+      split_ifs
+      · exact hcur [] [] st (fun _ h => by cases h) (fun _ h => by cases h)
+      · have hfold : ∀ (ks : List Nat) (acc : List (SyncAct × ℤ) × List (List (SyncAct × ℤ)) × DlfSummary.DynEvalState),
+            (∀ p ∈ acc.1, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) →
+            (∀ cp ∈ acc.2.1, ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) →
+            let res := ks.foldl (init := acc) fun (aAcc, cAcc, stAcc) k =>
+              let (bA, bC, stNext) := DlfSummary.evalItemsDyn tid env M₀ ((depth, k) :: iters) stAcc body
+              (aAcc ++ bA, cAcc ++ bC, stNext)
+            (∀ p ∈ res.1, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) ∧
+            (∀ cp ∈ res.2.1, ∀ p ∈ cp, ∀ o, p.1 = .waitRound o → o % 5 ≠ 0) := by
+          intro ks
+          induction ks with
+          | nil => intro acc ha hc; exact ⟨ha, hc⟩
+          | cons k ks ih =>
+            intro acc ha hc
+            have hb := evalItemsDyn_no_waitRound_mbar tid env M₀ body ((depth, k) :: iters) acc.2.2
+            exact ih _
+              (fun p hp o ho => by rcases List.mem_append.mp hp with h1 | h2; exact ha p h1 o ho; exact hb.1 p h2 o ho)
+              (fun cp hcp p hp o ho => by rcases List.mem_append.mp hcp with h1 | h2; exact hc cp h1 p hp o ho; exact hb.2 cp h2 p hp o ho)
+        have hf := hfold (List.range ((evalInt (iterListEnv env iters) M₀ trips).getD 0).toNat) ([], [], st)
+          (fun _ h => by cases h) (fun _ h => by cases h)
+        exact hcur _ _ _ hf.1 hf.2
+
+private theorem no_waitRound_mbar_dlf {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3}
+    {w : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)} {o : Nat}
+    (ho : o % 5 = 0) (hact : (DLF.summary.syncModel L cid M₀ cuts).act w.1 w.2 = some (.waitRound o)) : False := by
+  have hmem : ∃ n, (.waitRound o, n) ∈ (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[w.1.1]'w.1.2 := by
+    unfold DlfSummary.syncModel SyncModel.act at hact
+    rw [List.getElem?_map] at hact
+    cases hg : ((DLF.summary.allEvaluatedThreads L cid M₀ cuts)[w.1.1]'w.1.2)[w.2]? with
+    | none => rw [hg] at hact; cases hact
+    | some p =>
+      rw [hg, Option.map_some, Option.some.injEq] at hact
+      exact ⟨p.2, by rw [← hact]; exact List.mem_of_getElem? hg⟩
+  obtain ⟨n, hn⟩ := hmem
+  have hthMem : (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[w.1.1]'w.1.2 ∈
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts).toList := Array.getElem_mem_toList w.1.2
+  have hthList : (DLF.summary.allEvaluatedThreads L cid M₀ cuts).toList =
+      ((List.range DLF.summary.ntid).map (DLF.summary.evalCtaThread L cid M₀ cuts)).map (·.1.1) ++
+      ((List.range DLF.summary.ntid).map (DLF.summary.evalCtaThread L cid M₀ cuts)).flatMap (·.2) := rfl
+  rw [hthList] at hthMem
+  simp only [List.mem_append, List.mem_map, List.mem_flatMap] at hthMem
+  rcases hthMem with ⟨_, ⟨t, _, rfl⟩, heq⟩ | ⟨_, ⟨t, _, rfl⟩, hcp⟩
+  · rw [← heq] at hn
+    unfold DlfSummary.evalCtaThread at hn
+    simp only [show DLF.summary.dynamicCopyWg = true by rfl, ↓reduceIte] at hn
+    cases hfind : DLF.summary.groups.find? (fun g => g.threads.contains t) with
+    | none => rw [hfind] at hn; cases hn
+    | some g =>
+      rw [hfind] at hn
+      exact (evalItemsDyn_no_waitRound_mbar t (cutThreadEnv cuts L cid t) M₀ g.items [] {}).1 _ hn o rfl ho
+  · unfold DlfSummary.evalCtaThread at hcp
+    simp only [show DLF.summary.dynamicCopyWg = true by rfl, ↓reduceIte] at hcp
+    cases hfind : DLF.summary.groups.find? (fun g => g.threads.contains t) with
+    | none => rw [hfind] at hcp; cases hcp
+    | some g =>
+      rw [hfind] at hcp
+      exact (evalItemsDyn_no_waitRound_mbar t (cutThreadEnv cuts L cid t) M₀ g.items [] {}).2 _ hcp _ hn o rfl ho
+
+private theorem cta_of_waitObj_noncopy {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3} {n : Nat}
+    (hths : ∀ t : Fin (DLF.summary.numSyncThreads L cid M₀ cuts),
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t.1]'t.2 = DLF.stripRank (DLF.threadProg n t.1))
+    {e : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)} {o : Nat}
+    (hw : (DLF.summary.syncModel L cid M₀ cuts).waitObj? e = some o) (hnc : o % 5 ≠ 2) :
+    e.1.1 < 384 := by
+  rcases e with ⟨t, idx⟩
+  by_contra hge
+  dsimp only at hge
+  have hact : (DLF.summary.syncModel L cid M₀ cuts).act t idx =
+      ((DLF.threadProg n t.1)[idx]?.map (·.1)) := by
+    simp only [DlfSummary.syncModel, SyncModel.act, hths t, DLF.stripRank, List.getElem?_map]
+    cases (DLF.threadProg n t.1)[idx]? <;> rfl
+  have htp : DLF.threadProg n t.1 = DLF.copyProg n (t.1 - 384) := by
+    unfold DLF.threadProg
+    simp only [show t.1 ≠ 0 by omega, show ¬(t.1 < 32) by omega, show ¬(t.1 < 128) by omega,
+      show ¬(t.1 < 384) by omega, ↓reduceIte]
+  rw [htp] at hact
+  unfold DLF.copyProg at hact
+  split_ifs at hact <;> (try dsimp only at hact) <;> (try split_ifs at hact) <;> (
+    cases idx with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.map_some] at hact
+      simp only [SyncModel.waitObj?, SyncModel.actAt, hact, Option.some.injEq] at hw
+      rw [← hw] at hnc; simp [copyObjId] at hnc
+    | succ k =>
+      cases k with
+      | zero =>
+        simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some] at hact
+        simp only [SyncModel.waitObj?, SyncModel.actAt, hact] at hw; cases hw
+      | succ k' =>
+        simp only [List.getElem?_cons_succ, List.getElem?_nil, Option.map_none] at hact
+        simp only [SyncModel.waitObj?, SyncModel.actAt, hact] at hw; cases hw)
+
+private theorem beforeWhen_of_sameThread_before {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3} {n : Nat}
+    (hths : ∀ t : Fin (DLF.summary.numSyncThreads L cid M₀ cuts),
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t.1]'t.2 = DLF.stripRank (DLF.threadProg n t.1))
+    (hNCW : (DLF.summary.syncModel L cid M₀ cuts).NoCircularWait (DLF.summary.syncPlan L cid M₀ cuts))
+    {t : Fin (DLF.summary.numSyncThreads L cid M₀ cuts)} {i j : Nat} {p₁ p₂ : DLF.RankedAct}
+    (hi : (DLF.threadProg n t.1)[i]? = some p₁) (hj : (DLF.threadProg n t.1)[j]? = some p₂)
+    (hb : (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) (t, i) (t, j)) :
+    (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+      (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (t, i) (t, j) := by
+  have hlen : ((DLF.summary.syncModel L cid M₀ cuts).prog t).length = (DLF.threadProg n t.1).length := by
+    simp [DlfSummary.syncModel, hths t, DLF.stripRank]
+  have hi' : i < ((DLF.summary.syncModel L cid M₀ cuts).prog t).length := by
+    rw [hlen]; exact (List.getElem?_eq_some_iff.mp hi).1
+  have hj' : j < ((DLF.summary.syncModel L cid M₀ cuts).prog t).length := by
+    rw [hlen]; exact (List.getElem?_eq_some_iff.mp hj).1
+  obtain ⟨rank, hrank⟩ := hNCW
+  have hts : (DLF.summary.syncModel L cid M₀ cuts).Axioms (DLF.summary.syncPlan L cid M₀ cuts) (fun e => (rank e : ℤ)) :=
+    fun a b hab => Int.ofNat_lt.mpr (hrank a b hab)
+  have hij : i < j := by
+    by_contra hle
+    rcases Nat.eq_or_lt_of_le (Nat.le_of_not_lt hle) with rfl | hji
+    · exact absurd (hb _ hts) (lt_irrefl _)
+    · have h1 := hb _ hts
+      have h2 := SyncModel.before_of_prog_lt (M := DLF.summary.syncModel L cid M₀ cuts)
+        (P := DLF.summary.syncPlan L cid M₀ cuts) t hji hi' _ hts
+      omega
+  exact SyncModel.BeforeWhen.of_prog hij hj'
+
+private theorem beforeWhen_of_contrib_le_mbar {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {cid : Dim3} {n : Nat}
+    (hths : ∀ t : Fin (DLF.summary.numSyncThreads L cid M₀ cuts),
+      (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t.1]'t.2 = DLF.stripRank (DLF.threadProg n t.1))
+    (hE : (DLF.summary.syncModel L cid M₀ cuts).Exact (DLF.summary.syncPlan L cid M₀ cuts))
+    (hW : (DLF.summary.syncModel L cid M₀ cuts).WellNumbered (DLF.summary.syncPlan L cid M₀ cuts))
+    {o : Nat} (ho : o % 5 = 0)
+    {c w : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)}
+    (hc : (DLF.summary.syncModel L cid M₀ cuts).contribObj? c = some o)
+    (hw : (DLF.summary.syncModel L cid M₀ cuts).waitObj? w = some o)
+    (hle : (DLF.summary.syncPlan L cid M₀ cuts).num c ≤ (DLF.summary.syncPlan L cid M₀ cuts).num w) :
+    (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+      (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) c w := by
+  have hwcta : w.1.1 < 384 := cta_of_waitObj_noncopy hths hw (by omega)
+  have hallow : ∀ i', DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts c (w.1, i') :=
+    fun _ => ⟨fun _ => hwcta, fun _ o' ho' => by rw [hc, Option.some.injEq] at ho'; subst ho'; exact ⟨by omega, by omega⟩,
+      fun _ _ => allMbarRel_dlf⟩
+  rcases SyncModel.waitObj?_eq.mp hw with ⟨p, hact⟩ | hact
+  · exact SyncModel.BeforeWhen.of_contrib_le_waitParity hE hW hc hact hle hallow
+  · exact absurd hact (fun h => no_waitRound_mbar_dlf ho h)
+
 /-- Semantic classification of an active occurrence `(i, a, t, p, iters)` against `DLF.summary`. -/
 private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) (cid : Dim3) (n : Nat)
     (i : Nat) (a : SharedAccessSummary) (t p : Nat) (iters : List (Nat × Nat)) : Prop where
@@ -2899,7 +3094,8 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
       (hEnd : step < n - 1 → ∃ an ∈ a.epoch.syncEnds, ∃ e₁ eM,
         DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
           cuts L cid M₀ t iters an e₁ ∧
-        (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+        (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if stage = 0 then 64 else 72)) ∧
         (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((step / 2 : Nat) : ℤ))
   | sKWrite (stage h step : Nat)
@@ -2944,7 +3140,8 @@ private inductive ClassifyOcc (L : Launch ℝ) (M₀ : Mem ℝ) (cuts : CutVal) 
       (hEnd : ∃ an ∈ a.epoch.syncEnds, ∃ e₁ eM,
         DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
           cuts L cid M₀ t iters an e₁ ∧
-        (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+        (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
         (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if stage = 0 then 32 else 40)) ∧
         (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((step / 2 : Nat) : ℤ))
   | sQWrite (h : Nat)
@@ -3014,6 +3211,7 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
     (hsz : (DLF.summary.allEvaluatedThreads L cid M₀ cuts).size = 384 + DLF.numCopies ((z16 + 127) / 128).toNat)
     (hths : ∀ t : Fin (DLF.summary.numSyncThreads L cid M₀ cuts),
       (DLF.summary.allEvaluatedThreads L cid M₀ cuts)[t.1]'t.2 = DLF.stripRank (DLF.threadProg ((z16 + 127) / 128).toNat t.1))
+    (hNCW : (DLF.summary.syncModel L cid M₀ cuts).NoCircularWait (DLF.summary.syncPlan L cid M₀ cuts))
     {i : Nat} {a : SharedAccessSummary} (hget : summary.sharedAccesses[i]? = some a)
     {t p : Nat} {iters : List (Nat × Nat)}
     (hocc : summary.ActiveSharedOcc L cid M₀ cuts a t p iters) :
@@ -3609,10 +3807,12 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
           obtain ⟨hwW, hnumW⟩ := DLF.waitRound_of_getElem? hths (t := mkFin tl htl2) hidxW
           obtain ⟨idxM, hidxM⟩ := consProg_mem_mbar32_pro (n := n) htl1 htl2 htl_lead
           obtain ⟨hcM, _, hnumM⟩ := DLF.contrib_of_getElem? hths (t := mkFin tl htl2) hidxM
-          have h1W : M.Before P (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
-            SyncModel.Before.of_edge (.phase hc1 (by simpa [htl_w] using hwW) (by rw [hnum1, hnumW]))
-          have hWM : M.Before P (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
-            DLF.before_of_rank_lt hn1 hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only; omega)
+          have h1W : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
+            SyncModel.BeforeWhen.of_edge (.phase hc1 (by simpa [htl_w] using hwW) (by rw [hnum1, hnumW])
+              ⟨fun _ => htl2, fun _ o ho => by rw [hc1, Option.some.injEq] at ho; subst ho; simp [warpObjId], fun _ _ => allMbarRel_dlf⟩)
+          have hWM : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
+            beforeWhen_of_sameThread_before hths hNCW hidxW hidxM
+              (DLF.before_of_rank_lt hn1 hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only; omega))
           exact ⟨_, hEW2, (mkFin t ht2, idx1), (mkFin tl htl2, idxM),
             ⟨holdsIn_iff_evalInt_one.mpr rfl, Or.inr rfl,
              by simpa [SyncAnchorSummary.resolvedObj, warpObjId] using hc1,
@@ -3677,10 +3877,12 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
             obtain ⟨hwW, hnumW⟩ := DLF.waitRound_of_getElem? hths (t := mkFin tl htl2) hidxW
             obtain ⟨idxM, hidxM⟩ := consProg_mem_mbarKE_loop (n := n) htl1 htl2 htl_lead hkn
             obtain ⟨hcM, _, hnumM⟩ := DLF.contrib_of_getElem? hths (t := mkFin tl htl2) hidxM
-            have h1W : M.Before P (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
-              SyncModel.Before.of_edge (.phase hc1 (by simpa [htl_w] using hwW) (by rw [hnum1, hnumW]))
-            have hWM : M.Before P (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
-              DLF.before_of_rank_lt hn1 hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only; omega)
+            have h1W : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
+              SyncModel.BeforeWhen.of_edge (.phase hc1 (by simpa [htl_w] using hwW) (by rw [hnum1, hnumW])
+                ⟨fun _ => htl2, fun _ o ho => by rw [hc1, Option.some.injEq] at ho; subst ho; simp [warpObjId], fun _ _ => allMbarRel_dlf⟩)
+            have hWM : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
+              beforeWhen_of_sameThread_before hths hNCW hidxW hidxM
+                (DLF.before_of_rank_lt hn1 hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only; omega))
             have hnum_eval : evalInt (iterListEnv (cutThreadEnv cuts L cid t) [(0, k)]) M₀ (sKLoopW2End j) =
                 some ((20 * k + 10 + j : Nat) : ℤ) := by
               interval_cases j <;> simp only [sKLoopW2End]
@@ -3744,10 +3946,12 @@ private theorem classify_occ {L : Launch ℝ} {M₀ : Mem ℝ} {cuts : CutVal} {
             obtain ⟨hwW, hnumW⟩ := DLF.waitRound_of_getElem? hths (t := mkFin tl htl2) hidxW
             obtain ⟨idxM, hidxM⟩ := consProg_mem_mbarVE_loop (n := n) htl1 htl2 htl_lead hkn
             obtain ⟨hcM, _, hnumM⟩ := DLF.contrib_of_getElem? hths (t := mkFin tl htl2) hidxM
-            have h1W : M.Before P (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
-              SyncModel.Before.of_edge (.phase hc1 (by simpa [htl_w] using hwW) (by rw [hnum1, hnumW]))
-            have hWM : M.Before P (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
-              DLF.before_of_rank_lt hn1 hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only; omega)
+            have h1W : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin t ht2, idx1) (mkFin tl htl2, idxW) :=
+              SyncModel.BeforeWhen.of_edge (.phase hc1 (by simpa [htl_w] using hwW) (by rw [hnum1, hnumW])
+                ⟨fun _ => htl2, fun _ o ho => by rw [hc1, Option.some.injEq] at ho; subst ho; simp [warpObjId], fun _ _ => allMbarRel_dlf⟩)
+            have hWM : M.BeforeWhen P (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) (mkFin tl htl2, idxW) (mkFin tl htl2, idxM) :=
+              beforeWhen_of_sameThread_before hths hNCW hidxW hidxM
+                (DLF.before_of_rank_lt hn1 hths (t := mkFin tl htl2) hidxW hidxM (by dsimp only; omega))
             have hnum_eval : evalInt (iterListEnv (cutThreadEnv cuts L cid t) [(0, k)]) M₀ (sVLoopW2End j) =
                 some ((20 * k + 19 + j : Nat) : ℤ) := by
               interval_cases j <;> simp only [sVLoopW2End]
@@ -3849,13 +4053,14 @@ private theorem syncModelOrdered_of_dlf {cuts : CutVal} {L : Launch ℝ} {cid : 
     {a₁ a₂ : SharedAccessSummary} {t₁ t₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
     {an₁ an₂ : SyncAnchorSummary}
     (han₁ : an₁ ∈ a₁.epoch.syncEnds) (han₂ : an₂ ∈ a₂.epoch.syncStarts)
-    (hproxy : a₁.async = a₂.async ∨ (a₁.write = false ∧ a₂.write = true) ∨ an₁.proxyFenced = true)
+    (hproxy : a₁.async = a₂.async ∨ a₁.async = true ∨ an₁.proxyFenced = true)
     {e₁ e₂ : SyncEv (DLF.summary.numSyncThreads L cid M₀ cuts)}
     (hm₁ : DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
       cuts L cid M₀ t₁ it₁ an₁ e₁)
     (hm₂ : DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
       cuts L cid M₀ t₂ it₂ an₂ e₂)
-    (hbef : (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ e₂) :
+    (hbef : (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+      (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ e₂) :
     summary.SyncModelOrdered cuts L cid M₀ a₁ t₁ it₁ a₂ t₂ it₂ := by
   unfold DrfSummary.SyncModelOrdered
   rw [sync_eq]
@@ -3883,9 +4088,9 @@ theorem shared_drf :
       set n := ((z16 + 127) / 128).toNat
       have hn1 : 1 ≤ n := by omega
       obtain ⟨hsz, hths⟩ := DLF.ths_spec hSafe hp16 hz_lo hz_hi
-      obtain ⟨hE, hN, hG1, _, _, _⟩ := DLF.dlf_six_conditions L M₀ sz s inp cuts cid hSafe hL_dlf hM hSpec hpre hcuts_dlf hcid
-      have hc₁ := classify_occ hz_lo hz_hi hp16 htid hsz hths ha₁ hocc₁
-      have hc₂ := classify_occ hz_lo hz_hi hp16 htid hsz hths ha₂ hocc₂
+      obtain ⟨hE, _, _, _, hNCW, hW⟩ := DLF.dlf_six_conditions L M₀ sz s inp cuts cid hSafe hL_dlf hM hSpec hpre hcuts_dlf hcid
+      have hc₁ := classify_occ hz_lo hz_hi hp16 htid hsz hths hNCW ha₁ hocc₁
+      have hc₂ := classify_occ hz_lo hz_hi hp16 htid hsz hths hNCW ha₂ hocc₂
       -- Reusable symmetric helpers for the 5 intra-region ordered interactions
       have h_sV_WW : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
           {st s₁ h₂ s₂ : Nat},
@@ -3908,13 +4113,14 @@ theorem shared_drf :
         obtain ⟨an₁, han₁, hpf₁, t0₁, idx₁, ht0₁, hget₁, hm₁⟩ := hEnd
         obtain ⟨an₂, han₂, t0₂, idx₂, rk₂, ht0₂, hrk₂, hget₂, hm₂⟩ := hSW
         have ht0_eq : t0₁ = t0₂ := Fin.ext (by omega); subst ht0_eq
-        have hbef := DLF.before_of_rank_lt hn1 hths (t := t0₁)
-          (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
-          (by dsimp only; rw [hrk₂]; unfold DLF.lBase DLF.eBase; split_ifs <;> omega)
+        have hbef := beforeWhen_of_sameThread_before hths hNCW (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
+          (DLF.before_of_rank_lt hn1 hths (t := t0₁)
+            (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
+            (by dsimp only; rw [hrk₂]; unfold DLF.lBase DLF.eBase; split_ifs <;> omega))
         exact syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂ hbef
       have h_sV_WR : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
           {st s₁ s₂ : Nat},
-          s₁ % 2 = st → s₂ % 2 = st → s₁ < n → s₂ < n → x.write = true → y.write = false →
+          s₁ % 2 = st → s₂ % 2 = st → s₁ < n → s₂ < n → y.async = true →
           (∃ an ∈ x.epoch.syncEnds, an.proxyFenced = true ∧
             ∃ (t0 : Fin (DLF.summary.numSyncThreads L cid M₀ cuts)) (idx : Nat), t0.1 = 0 ∧
               (DLF.threadProg n 0)[idx]? = some (.contrib (mbarObjId (if st = 0 then 48 else 56)) 1,
@@ -3935,21 +4141,22 @@ theorem shared_drf :
           (s₂ < n - 1 → ∃ an ∈ y.epoch.syncEnds, ∃ e₁ eM,
             DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
               cuts L cid M₀ ty iy an e₁ ∧
-            (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+            (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
             (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if st = 0 then 64 else 72)) ∧
             (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((s₂ / 2 : Nat) : ℤ)) →
           summary.SharedOrderedInCta cuts L cid M₀ x tx ix y ty iy := by
-        intro x y tx ty ix iy st s₁ s₂ hp1 hp2 hs1 hs2 hwx hwy hEndx hSMx hSy hEndy
+        intro x y tx ty ix iy st s₁ s₂ hp1 hp2 hs1 hs2 hay hEndx hSMx hSy hEndy
         by_cases hle : s₁ ≤ s₂
         · obtain ⟨an₁, han₁, hpf₁, t0, idx₁, ht0, hget₁, hm₁⟩ := hEndx
           obtain ⟨an₂, han₂, e₂, hw₂, hnum₂, hm₂⟩ := hSy
           obtain ⟨hc₁, _, hnum₁⟩ := DLF.contrib_of_getElem? hths (t := t0) (by rw [ht0]; exact hget₁)
-          have hbef := SyncModel.Before.of_contrib_le_wait hE hN hG1 hc₁ hw₂ (by rw [hnum₁, hnum₂]; omega)
+          have hbef := beforeWhen_of_contrib_le_mbar hths hE hW (by split_ifs <;> simp [mbarObjId]) hc₁ hw₂ (by rw [hnum₁, hnum₂]; omega)
           exact Or.inr (Or.inl (syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂ hbef))
         · obtain ⟨an₂, han₂, e₂, eM, hm₂, hbef₁, hcM, hnumM⟩ := hEndy (by omega)
           obtain ⟨an₁, han₁, t0, idx₁, ht0, hw₁, hnum₁, hm₁⟩ := hSMx
-          have hbef₂ := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcM hw₁ (by rw [hnumM, hnum₁]; omega)
-          exact Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inl ⟨hwy, hwx⟩)) hm₂ hm₁ (hbef₁.trans hbef₂)))
+          have hbef₂ := beforeWhen_of_contrib_le_mbar hths hE hW (by split_ifs <;> simp [mbarObjId]) hcM hw₁ (by rw [hnumM, hnum₁]; omega)
+          exact Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inl hay)) hm₂ hm₁ (hbef₁.trans hbef₂)))
       have h_sK_WW : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
           {st s₁ h₂ s₂ : Nat},
           st < 2 → s₁ < s₂ → s₂ < n →
@@ -3971,13 +4178,14 @@ theorem shared_drf :
         obtain ⟨an₁, han₁, hpf₁, t0₁, idx₁, ht0₁, hget₁, hm₁⟩ := hEnd
         obtain ⟨an₂, han₂, t0₂, idx₂, rk₂, ht0₂, hrk₂, hget₂, hm₂⟩ := hSW (by omega)
         have ht0_eq : t0₁ = t0₂ := Fin.ext (by omega); subst ht0_eq
-        have hbef := DLF.before_of_rank_lt hn1 hths (t := t0₁)
-          (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
-          (by dsimp only; rw [hrk₂]; unfold DLF.lBase; split_ifs <;> omega)
+        have hbef := beforeWhen_of_sameThread_before hths hNCW (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
+          (DLF.before_of_rank_lt hn1 hths (t := t0₁)
+            (by rw [ht0₁]; exact hget₁) (by rw [ht0₁]; exact hget₂)
+            (by dsimp only; rw [hrk₂]; unfold DLF.lBase; split_ifs <;> omega))
         exact syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂ hbef
       have h_sK_WR : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
           {st s₁ s₂ : Nat},
-          s₁ % 2 = st → s₂ % 2 = st → s₁ < n → s₂ < n → x.write = true → y.write = false →
+          s₁ % 2 = st → s₂ % 2 = st → s₁ < n → s₂ < n → y.async = true →
           (∃ an ∈ x.epoch.syncEnds, an.proxyFenced = true ∧
             ∃ (t0 : Fin (DLF.summary.numSyncThreads L cid M₀ cuts)) (idx : Nat), t0.1 = 0 ∧
               (DLF.threadProg n 0)[idx]? = some (.contrib (mbarObjId (if st = 0 then 16 else 24)) 1,
@@ -3998,25 +4206,26 @@ theorem shared_drf :
           (∃ an ∈ y.epoch.syncEnds, ∃ e₁ eM,
             DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
               cuts L cid M₀ ty iy an e₁ ∧
-            (DLF.summary.syncModel L cid M₀ cuts).Before (DLF.summary.syncPlan L cid M₀ cuts) e₁ eM ∧
+            (DLF.summary.syncModel L cid M₀ cuts).BeforeWhen (DLF.summary.syncPlan L cid M₀ cuts)
+          (DrfSummary.memPhaseAllowRaw DLF.summary L cid M₀ cuts) e₁ eM ∧
             (DLF.summary.syncModel L cid M₀ cuts).contribObj? eM = some (mbarObjId (if st = 0 then 32 else 40)) ∧
             (DLF.summary.syncPlan L cid M₀ cuts).num eM = ((s₂ / 2 : Nat) : ℤ)) →
           summary.SharedOrderedInCta cuts L cid M₀ x tx ix y ty iy := by
-        intro x y tx ty ix iy st s₁ s₂ hp1 hp2 hs1 hs2 hwx hwy hEndx hSMx hSy hEndy
+        intro x y tx ty ix iy st s₁ s₂ hp1 hp2 hs1 hs2 hay hEndx hSMx hSy hEndy
         by_cases hle : s₁ ≤ s₂
         · obtain ⟨an₁, han₁, hpf₁, t0, idx₁, ht0, hget₁, hm₁⟩ := hEndx
           obtain ⟨an₂, han₂, e₂, hw₂, hnum₂, hm₂⟩ := hSy
           obtain ⟨hc₁, _, hnum₁⟩ := DLF.contrib_of_getElem? hths (t := t0) (by rw [ht0]; exact hget₁)
-          have hbef := SyncModel.Before.of_contrib_le_wait hE hN hG1 hc₁ hw₂ (by rw [hnum₁, hnum₂]; omega)
+          have hbef := beforeWhen_of_contrib_le_mbar hths hE hW (by split_ifs <;> simp [mbarObjId]) hc₁ hw₂ (by rw [hnum₁, hnum₂]; omega)
           exact Or.inr (Or.inl (syncModelOrdered_of_dlf han₁ han₂ (Or.inr (Or.inr hpf₁)) hm₁ hm₂ hbef))
         · obtain ⟨an₂, han₂, e₂, eM, hm₂, hbef₁, hcM, hnumM⟩ := hEndy
           obtain ⟨an₁, han₁, t0, idx₁, ht0, hw₁, hnum₁, hm₁⟩ := hSMx (by omega)
-          have hbef₂ := SyncModel.Before.of_contrib_le_wait hE hN hG1 hcM hw₁ (by rw [hnumM, hnum₁]; omega)
-          exact Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inl ⟨hwy, hwx⟩)) hm₂ hm₁ (hbef₁.trans hbef₂)))
+          have hbef₂ := beforeWhen_of_contrib_le_mbar hths hE hW (by split_ifs <;> simp [mbarObjId]) hcM hw₁ (by rw [hnumM, hnum₁]; omega)
+          exact Or.inr (Or.inr (syncModelOrdered_of_dlf han₂ han₁ (Or.inr (Or.inl hay)) hm₂ hm₁ (hbef₁.trans hbef₂)))
       have h_one_hop : ∀ {x y : SharedAccessSummary} {tx ty : Nat} {ix iy : List (Nat × Nat)}
-          {o : Nat} {r : ℤ},
+          {o : Nat} {r : ℤ}, o % 5 ≠ 2 ∧ o % 5 ≠ 3 →
           (∃ an₁ ∈ x.epoch.syncEnds, ∃ an₂ ∈ y.epoch.syncStarts,
-            (x.async = y.async ∨ (x.write = false ∧ y.write = true) ∨ an₁.proxyFenced = true) ∧
+            (x.async = y.async ∨ x.async = true ∨ an₁.proxyFenced = true) ∧
             (∃ e₁, (DLF.summary.syncModel L cid M₀ cuts).contribObj? e₁ = some o ∧
               (DLF.summary.syncPlan L cid M₀ cuts).num e₁ = r ∧
               DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
@@ -4026,9 +4235,11 @@ theorem shared_drf :
               DrfSummary.AnchorEventMatches (DLF.summary.syncModel L cid M₀ cuts) (DLF.summary.syncPlan L cid M₀ cuts)
                 cuts L cid M₀ ty iy an₂ e₂)) →
           summary.SyncModelOrdered cuts L cid M₀ x tx ix y ty iy := by
-        intro x y tx ty ix iy o r ⟨an₁, han₁, an₂, han₂, hpx, ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂, hn₂, hm₂⟩⟩
+        intro x y tx ty ix iy o r hnc ⟨an₁, han₁, an₂, han₂, hpx, ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂, hn₂, hm₂⟩⟩
+        have hcta2 := cta_of_waitObj_noncopy hths hw₂ hnc.1
         exact syncModelOrdered_of_dlf han₁ han₂ hpx hm₁ hm₂
-          (SyncModel.Before.of_edge (.phase hc₁ hw₂ (by rw [hn₁, hn₂])))
+          (SyncModel.BeforeWhen.of_edge (.phase hc₁ hw₂ (by rw [hn₁, hn₂])
+            ⟨fun _ => hcta2, fun _ o' ho' => by rw [hc₁, Option.some.injEq] at ho'; subst ho'; exact hnc, fun _ _ => allMbarRel_dlf⟩))
       -- Exhaustive 8×8 dispatch (cleanly grouped by region; all cross-region & read-read cases close immediately!)
       cases hc₁ <;> cases hc₂
       -- Every read-read pair violates `hwr` (O(1) via `assumption`, zero `simp_all`)
@@ -4058,7 +4269,7 @@ theorem shared_drf :
       · rename_i st₁ h₁ s₁ hst₁ hh₁ hs₁ hp₁ ht₁ hp1 hi₁ hw₁ ha₁ hB₁ hit₁ had₁ hE₁ hSM₁ hSW₁
                  st₂ s₂ hst₂ hs₂ hp₂ hw₂ ha₂ hB₂ had₂ hS₂ hE₂
         by_cases hst : st₁ = st₂
-        · subst hst; exact Or.inl (h_sV_WR hp₁ hp₂ hs₁ hs₂ hw₁ hw₂ hE₁ hSM₁ hS₂ hE₂)
+        · subst hst; exact Or.inl (h_sV_WR hp₁ hp₂ hs₁ hs₂ ha₂ hE₁ hSM₁ hS₂ hE₂)
         · exact Or.inr fun a b ha hb => by
             have := had₁ a ha; have := had₂ b hb
             exact Or.inl (disjointMod_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
@@ -4097,7 +4308,7 @@ theorem shared_drf :
       · rename_i st₁ s₁ hst₁ hs₁ hp₁ hw₁ ha₁ hB₁ had₁ hS₁ hE₁
                  st₂ h₂ s₂ hst₂ hh₂ hs₂ hp₂ ht₂ hp2 hi₂ hw₂ ha₂ hB₂ hit₂ had₂ hE₂ hSM₂ hSW₂
         by_cases hst : st₁ = st₂
-        · subst hst; exact Or.inl (h_sV_WR hp₂ hp₁ hs₂ hs₁ hw₂ hw₁ hE₂ hSM₂ hS₁ hE₁).symm
+        · subst hst; exact Or.inl (h_sV_WR hp₂ hp₁ hs₂ hs₁ ha₁ hE₂ hSM₂ hS₁ hE₁).symm
         · exact Or.inr fun a b ha hb => by
             have := had₁ a ha; have := had₂ b hb
             exact Or.inl (disjointMod_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
@@ -4149,7 +4360,7 @@ theorem shared_drf :
       · rename_i st₁ h₁ s₁ hst₁ hh₁ hs₁ hp₁ ht₁ hp1 hi₁ hw₁ ha₁ hB₁ hit₁ had₁ hE₁ hSM₁ hSW₁
                  st₂ s₂ hst₂ hs₂ hp₂ hw₂ ha₂ hB₂ had₂ hS₂ hE₂
         by_cases hst : st₁ = st₂
-        · subst hst; exact Or.inl (h_sK_WR hp₁ hp₂ hs₁ hs₂ hw₁ hw₂ hE₁ hSM₁ hS₂ hE₂)
+        · subst hst; exact Or.inl (h_sK_WR hp₁ hp₂ hs₁ hs₂ ha₂ hE₁ hSM₁ hS₂ hE₂)
         · exact Or.inr fun a b ha hb => by
             have := had₁ a ha; have := had₂ b hb
             exact Or.inl (disjointMod_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
@@ -4184,7 +4395,7 @@ theorem shared_drf :
       · rename_i st₁ s₁ hst₁ hs₁ hp₁ hw₁ ha₁ hB₁ had₁ hS₁ hE₁
                  st₂ h₂ s₂ hst₂ hh₂ hs₂ hp₂ ht₂ hp2 hi₂ hw₂ ha₂ hB₂ hit₂ had₂ hE₂ hSM₂ hSW₂
         by_cases hst : st₁ = st₂
-        · subst hst; exact Or.inl (h_sK_WR hp₂ hp₁ hs₂ hs₁ hw₂ hw₁ hE₂ hSM₂ hS₁ hE₁).symm
+        · subst hst; exact Or.inl (h_sK_WR hp₂ hp₁ hs₂ hs₁ ha₁ hE₂ hSM₂ hS₁ hE₁).symm
         · exact Or.inr fun a b ha hb => by
             have := had₁ a ha; have := had₂ b hb
             exact Or.inl (disjointMod_of_bounds (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
@@ -4233,19 +4444,19 @@ theorem shared_drf :
                  hw₂ ha₂ hB₂ had₂ hS0₂ _
         obtain ⟨an₁, han₁, hpf₁, e₁, hc₁, hn₁, hm₁⟩ := hE₁
         obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hS0₂
-        exact Or.inl (Or.inr (Or.inl (h_one_hop ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+        exact Or.inl (Or.inr (Or.inl (h_one_hop (by decide) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
       -- 31. sQWrite × sOWrite
       · rename_i h₁ hh₁ ht₁ hp1 hit₁ hi₁ hw₁ ha₁ hB₁ had₁ hE₁
                  s₂ hs₂ ht₂l ht₂h hp₂ hit₂ hi₂ hw₂ ha₂ hB₂ had₂ hS0₂ _ _
         obtain ⟨an₁, han₁, hpf₁, e₁, hc₁, hn₁, hm₁⟩ := hE₁
         obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hS0₂
-        exact Or.inl (Or.inr (Or.inl (h_one_hop ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+        exact Or.inl (Or.inr (Or.inl (h_one_hop (by decide) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
       -- 32. sQWrite × sORead
       · rename_i h₁ hh₁ ht₁ hp1 hit₁ hi₁ hw₁ ha₁ hB₁ had₁ hE₁
                  hw₂ ha₂ hB₂ had₂ hS0₂ _
         obtain ⟨an₁, han₁, hpf₁, e₁, hc₁, hn₁, hm₁⟩ := hE₁
         obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hS0₂
-        exact Or.inl (Or.inr (Or.inl (h_one_hop ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+        exact Or.inl (Or.inr (Or.inl (h_one_hop (by decide) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
       -- 33..34: sQRead × (sVWrite, sKWrite) — disjoint!
       · rename_i _ _ hB₁ had₁ _ _
                  st₂ h₂ _ hst₂ hh₂ _ _ _ _ _ _ _ hB₂ _ had₂ _ _ _
@@ -4262,13 +4473,13 @@ theorem shared_drf :
                  h₂ hh₂ ht₂ hp2 hit₂ hi₂ hw₂ ha₂ hB₂ had₂ hE₂
         obtain ⟨an₂, han₂, hpf₂, e₂, hc₂, hn₂, hm₂⟩ := hE₂
         obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hS0₁
-        exact Or.inl (Or.inr (Or.inr (h_one_hop ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+        exact Or.inl (Or.inr (Or.inr (h_one_hop (by decide) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
       -- 36. sQRead × sOWrite
       · rename_i hw₁ ha₁ hB₁ had₁ _ hEB1₁
                  s₂ hs₂ ht₂l ht₂h hp₂ hit₂ hi₂ hw₂ ha₂ hB₂ had₂ _ hSB1₂ _
         obtain ⟨an₁, han₁, e₁, hc₁, hn₁, hm₁⟩ := hEB1₁
         obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSB1₂
-        exact Or.inl (Or.inr (Or.inl (h_one_hop ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inl ⟨hw₁, hw₂⟩), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+        exact Or.inl (Or.inr (Or.inl (h_one_hop (by decide) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inl ha₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
       -- 37..40: sOWrite × (sVWrite, sVRead, sKWrite, sKRead) — disjoint!
       · rename_i s₁ hs₁ ht₁l ht₁h hp₁ hit₁ hi₁ hw₁ ha₁ hB₁ had₁ _ _ _
                  st₂ h₂ step₂ hst₂ hh₂ _ _ _ _ _ _ _ hB₂ _ had₂ _ _ _
@@ -4295,13 +4506,13 @@ theorem shared_drf :
                  h₂ hh₂ ht₂ hp2 hit₂ hi₂ hw₂ ha₂ hB₂ had₂ hE₂
         obtain ⟨an₂, han₂, hpf₂, e₂, hc₂, hn₂, hm₂⟩ := hE₂
         obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hS0₁
-        exact Or.inl (Or.inr (Or.inr (h_one_hop ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+        exact Or.inl (Or.inr (Or.inr (h_one_hop (by decide) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
       -- 42. sOWrite × sQRead
       · rename_i s₁ hs₁ ht₁l ht₁h hp₁ hit₁ hi₁ hw₁ ha₁ hB₁ had₁ _ hSB1₁ _
                  hw₂ ha₂ hB₂ had₂ _ hEB1₂
         obtain ⟨an₂, han₂, e₂, hc₂, hn₂, hm₂⟩ := hEB1₂
         obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSB1₁
-        exact Or.inl (Or.inr (Or.inr (h_one_hop ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inl ⟨hw₂, hw₁⟩), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+        exact Or.inl (Or.inr (Or.inr (h_one_hop (by decide) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inl ha₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
       -- 43. sOWrite × sOWrite — strictly injective even 2-byte addresses!
       · rename_i s₁ hs₁ ht₁l ht₁h hp₁ hit₁ hi₁ hw₁ ha₁ hB₁ had₁ _ _ _
                  s₂ hs₂ ht₂l ht₂h hp₂ hit₂ hi₂ hw₂ ha₂ hB₂ had₂ _ _ _
@@ -4319,7 +4530,7 @@ theorem shared_drf :
                  hw₂ ha₂ hB₂ had₂ _ hSB1₂
         obtain ⟨an₁, han₁, hpf₁, e₁, hc₁, hn₁, hm₁⟩ := hEB1₁
         obtain ⟨an₂, han₂, e₂, hw₂', hn₂, hm₂⟩ := hSB1₂
-        exact Or.inl (Or.inr (Or.inl (h_one_hop ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
+        exact Or.inl (Or.inr (Or.inl (h_one_hop (by decide) ⟨an₁, han₁, an₂, han₂, Or.inr (Or.inr hpf₁), ⟨e₁, hc₁, hn₁, hm₁⟩, ⟨e₂, hw₂', hn₂, hm₂⟩⟩)))
       -- 45..46: sORead × (sVWrite, sKWrite) — disjoint!
       · rename_i _ _ hB₁ had₁ _ _
                  st₂ h₂ _ hst₂ hh₂ _ _ _ _ _ _ _ hB₂ _ had₂ _ _ _
@@ -4336,13 +4547,13 @@ theorem shared_drf :
                  h₂ hh₂ ht₂ hp2 hit₂ hi₂ hw₂ ha₂ hB₂ had₂ hE₂
         obtain ⟨an₂, han₂, hpf₂, e₂, hc₂, hn₂, hm₂⟩ := hE₂
         obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hS0₁
-        exact Or.inl (Or.inr (Or.inr (h_one_hop ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+        exact Or.inl (Or.inr (Or.inr (h_one_hop (by decide) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
       -- 48. sORead × sOWrite
       · rename_i hw₁ ha₁ hB₁ had₁ _ hSB1₁
                  s₂ hs₂ ht₂l ht₂h hp₂ hit₂ hi₂ hw₂ ha₂ hB₂ had₂ _ _ hEB1₂
         obtain ⟨an₂, han₂, hpf₂, e₂, hc₂, hn₂, hm₂⟩ := hEB1₂
         obtain ⟨an₁, han₁, e₁, hw₁', hn₁, hm₁⟩ := hSB1₁
-        exact Or.inl (Or.inr (Or.inr (h_one_hop ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
+        exact Or.inl (Or.inr (Or.inr (h_one_hop (by decide) ⟨an₂, han₂, an₁, han₁, Or.inr (Or.inr hpf₂), ⟨e₂, hc₂, hn₂, hm₂⟩, ⟨e₁, hw₁', hn₁, hm₁⟩⟩)))
 
 end SharedDrf
 

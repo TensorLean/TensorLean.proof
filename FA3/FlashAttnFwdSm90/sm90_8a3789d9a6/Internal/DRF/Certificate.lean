@@ -454,17 +454,6 @@ private theorem eval_inner_terms {P : FwdParams} {env : Var → Option (Val ℝ)
 
 /-! ### Part 4: Guard/Iter Decoding, Chunk Disjointness & Cross-Family Bridge -/
 
-private theorem evInfo_hop_parity {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
-    {tid₁ idx₁ tid₂ idx₂ o₁ o₂ amt p : Nat} {tag₁ tag₂ : SyncActTag} {n₁ n₂ : ℤ}
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
-    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib o₁ amt) n₁)
-    (e₂ : EvInfo L cid M₀ cuts tid₂ idx₂ tag₂ (.waitParity o₂ p) n₂)
-    (ho : o₁ = o₂) (hle : n₁ ≤ n₂) :
-    (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) e₁.ev e₂.ev := by
-  subst ho; exact evInfo_hop hE hN hG1 e₁ e₂ (Or.inl ⟨p, rfl⟩) hle
-
 private theorem decode_1D {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     {gi t p : Nat} {a : SharedAccessSummary} {iters : List (Nat × Nat)}
     (hgi : gi < 9) (ht : t < 384)
@@ -734,67 +723,66 @@ private theorem chunk_disjoint_2B {atoms : List (SymTerm × ℤ)} {addrs : List 
 private theorem before_vtFullC_to_consTailSync
     {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (hT : TaggedEq P L cid M₀ cuts)
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     {a₁ a₂ : SharedAccessSummary} {t₁ t₂ k₂ b₁ p₂ : Nat} {iters₁ : List (Nat × Nat)}
     {tid₁ idx₁ : Nat} {tag₁ : SyncActTag}
+    (hb₁ : b₁ < P.T * P.N) (hdivLe : b₁ / P.N ≤ k₂)
     (eC : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib (Fwd2D.oVtFull (b₁ % 2)) 1) ((b₁ / 2 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
     (hDone₁ : dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ iters₁ eC.ev)
     (ht₂Lo : 128 ≤ t₂) (ht₂Hi : t₂ < 384) (hk₂ : k₂ < P.T)
-    (hpath₂ : a₂.syncPath = [TaggedHb.l0Place (groupIdxOfTid t₂), p₂]) (hp₂ : 80 ≤ p₂)
-    (hb₁Le : b₁ ≤ k₂ * P.N + (P.N - 1)) :
-    summary.SyncBefore L cid M₀ cuts a₁ t₁ iters₁ a₂ t₂ [(0, k₂)] := by
+    (hpath₂ : a₂.syncPath = [TaggedHb.l0Place (groupIdxOfTid t₂), p₂]) (hp₂ : 80 ≤ p₂) :
+    SyncBeforeNoPf L cid M₀ cuts a₁ t₁ iters₁ a₂ t₂ [(0, k₂)] := by
   have hNpos := P.hN_pos
-  set bL₂ := k₂ * P.N + (P.N - 1)
-  by_cases hpar : b₁ % 2 = bL₂ % 2
-  · have eW := ev_cons_tail_vtFullW hT ht₂Lo ht₂Hi hk₂
-    have hltPl : consTailVtFullPl (groupIdxOfTid t₂) + bL₂ % 2 < p₂ := by
+  have ⟨hk₁, hm₁, hbm₁⟩ := batch_decomp hNpos hb₁
+  by_cases hlt : b₁ % P.N < P.N - 1
+  · have hl1Lt : TaggedHb.l1Place (groupIdxOfTid t₂) < p₂ := by
+      have : TaggedHb.l1Place (groupIdxOfTid t₂) ≤ 22 := by unfold TaggedHb.l1Place; split_ifs <;> omega
+      omega
+    by_cases hwg1 : t₂ < 256
+    · have eW := ev_wg1_inner_vtFullW hT ht₂Lo hwg1 hk₁ hlt
+      rw [hbm₁] at eW
+      have hSt : dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ [(0, k₂)] eW.ev := by
+        apply start_of_ev (iters := [(0, k₂)]) eW rfl rfl
+        rw [hpath₂]
+        have hl0 : TaggedHb.l0Place (groupIdxOfTid t₂) = 27 := by
+          have := groupIdxOfTid_wg1 ht₂Lo hwg1; rcases this with h | h <;> simp [TaggedHb.l0Place, h]
+        rw [hl0]
+        rcases Nat.eq_or_lt_of_le hdivLe with heq | hltK
+        · rw [heq]; exact progPosLt_of_same_outer_lt rfl rfl hl1Lt
+        · exact progPosLt_of_outer_lt (k₁ := b₁ / P.N) (k₂ := k₂) rfl rfl hltK
+      exact syncBefore_of_ev hDone₁ hSt (evInfo_hop_eq eC eW hrel ht₂Hi (Or.inl ⟨_, rfl⟩) rfl)
+    · have hwg2 : 256 ≤ t₂ := by omega
+      have eW1 := ev_wg1_inner_vtFullW hT (t := 128) (by omega) (by omega) hk₁ hlt
+      rw [hbm₁] at eW1
+      have eC10 := ev_t128_inner_bar10C hT hk₁ hlt
+      have eW10 := ev_wg2_inner_bar10W hT hwg2 ht₂Hi hk₁ hlt
+      have hSt : dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ [(0, k₂)] eW10.ev := by
+        apply start_of_ev (iters := [(0, k₂)]) eW10 rfl rfl
+        rw [hpath₂]
+        have hl0 : TaggedHb.l0Place (groupIdxOfTid t₂) = 26 := by
+          have ⟨h1, h2⟩ := groupIdxOfTid_wg2 hwg2 ht₂Hi
+          unfold TaggedHb.l0Place; generalize groupIdxOfTid t₂ = gi at h1 h2 ⊢; interval_cases gi <;> rfl
+        rw [hl0]
+        rcases Nat.eq_or_lt_of_le hdivLe with heq | hltK
+        · rw [heq]; exact progPosLt_of_same_outer_lt rfl rfl hl1Lt
+        · exact progPosLt_of_outer_lt (k₁ := b₁ / P.N) (k₂ := k₂) rfl rfl hltK
+      have hb1 := evInfo_hop_eq eC eW1 hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+      have hb2 := evInfo_prog_lt eW1 eC10 (by unfold groupIdxOfTid; simp)
+      have hb3 := evInfo_hop_eq eC10 eW10 rfl ht₂Hi (Or.inr rfl) rfl
+      exact syncBefore_of_ev hDone₁ hSt ((hb1.trans hb2).trans hb3)
+  · have hbm' : b₁ / P.N * P.N + (P.N - 1) = b₁ := by omega
+    have eW := ev_cons_tail_vtFullW hT ht₂Lo ht₂Hi hk₁
+    rw [hbm'] at eW
+    have hltPl : consTailVtFullPl (groupIdxOfTid t₂) + b₁ % 2 < p₂ := by
       have : consTailVtFullPl (groupIdxOfTid t₂) ≤ 24 := by unfold consTailVtFullPl; split_ifs <;> omega
       omega
-    have hSt := start_of_ev (iters := [(0, k₂)]) eW rfl rfl (by rw [hpath₂]; exact progPosLt_of_same_outer_lt rfl rfl hltPl)
-    have hBef := evInfo_hop_parity hE hN hG1 eC eW (by rw [hpar]) (by omega)
-    exact syncBefore_of_ev hDone₁ hSt hBef
-  · have hb₁Lt : b₁ ≤ bL₂ - 1 := by omega
-    by_cases hN1 : P.N = 1
-    · have hbL2Eq : bL₂ = k₂ := by simp [bL₂, hN1]
-      have hk₂Pos : 1 ≤ k₂ := by omega
-      have hbPrev : (k₂ - 1) * P.N + (P.N - 1) = bL₂ - 1 := by simp [hN1, hbL2Eq]
-      have hparPrev : b₁ % 2 = ((k₂ - 1) * P.N + (P.N - 1)) % 2 := by omega
-      have eW := ev_cons_tail_vtFullW hT ht₂Lo ht₂Hi (k := k₂ - 1) (by omega)
-      have hSt := start_of_ev (iters := [(0, k₂)]) eW rfl rfl (by rw [hpath₂]; exact progPosLt_of_outer_lt (k₁ := k₂ - 1) (k₂ := k₂) rfl rfl (by omega))
-      have hBef := evInfo_hop_parity hE hN hG1 eC eW (by rw [hparPrev]) (by rw [hbPrev]; omega)
-      exact syncBefore_of_ev hDone₁ hSt hBef
-    · have hmLt : P.N - 2 < P.N - 1 := by omega
-      have hbPrev : k₂ * P.N + (P.N - 2) = bL₂ - 1 := by omega
-      have hparPrev : b₁ % 2 = (k₂ * P.N + (P.N - 2)) % 2 := by omega
-      have hl1Lt : TaggedHb.l1Place (groupIdxOfTid t₂) < p₂ := by
-        have : TaggedHb.l1Place (groupIdxOfTid t₂) ≤ 22 := by unfold TaggedHb.l1Place; split_ifs <;> omega
-        omega
-      by_cases hwg1 : t₂ < 256
-      · have eW := ev_wg1_inner_vtFullW hT ht₂Lo hwg1 hk₂ hmLt
-        have hSt := start_of_ev (iters := [(0, k₂)]) eW rfl rfl (by
-          rw [hpath₂]
-          have hl0 : TaggedHb.l0Place (groupIdxOfTid t₂) = 27 := by
-            have := groupIdxOfTid_wg1 ht₂Lo hwg1; rcases this with h | h <;> simp [TaggedHb.l0Place, h]
-          rw [hl0]; exact progPosLt_of_same_outer_lt rfl rfl hl1Lt)
-        have hBef := evInfo_hop_parity hE hN hG1 eC eW (by rw [hparPrev]) (by rw [hbPrev]; omega)
-        exact syncBefore_of_ev hDone₁ hSt hBef
-      · have hwg2 : 256 ≤ t₂ := by omega
-        have eW1 := ev_wg1_inner_vtFullW hT (t := 128) (by omega) (by omega) hk₂ hmLt
-        have eC10 := ev_t128_inner_bar10C hT hk₂ hmLt
-        have eW10 := ev_wg2_inner_bar10W hT hwg2 ht₂Hi hk₂ hmLt
-        have hSt := start_of_ev (iters := [(0, k₂)]) eW10 rfl rfl (by
-          rw [hpath₂]
-          have hl0 : TaggedHb.l0Place (groupIdxOfTid t₂) = 26 := by
-            have ⟨h1, h2⟩ := groupIdxOfTid_wg2 hwg2 ht₂Hi
-            unfold TaggedHb.l0Place; generalize groupIdxOfTid t₂ = gi at h1 h2 ⊢; interval_cases gi <;> rfl
-          rw [hl0]; exact progPosLt_of_same_outer_lt rfl rfl hl1Lt)
-        have hb1 := evInfo_hop_parity hE hN hG1 eC eW1 (by rw [hparPrev]) (by rw [hbPrev]; omega)
-        have hb2 : (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) eW1.ev eC10.ev :=
-          evInfo_prog_lt eW1 eC10 (by unfold groupIdxOfTid; simp)
-        have hb3 := evInfo_hop hE hN hG1 eC10 eW10 (Or.inr rfl) (by omega)
-        exact syncBefore_of_ev hDone₁ hSt ((hb1.trans hb2).trans hb3)
+    have hSt : dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ [(0, k₂)] eW.ev := by
+      apply start_of_ev (iters := [(0, k₂)]) eW rfl rfl
+      rw [hpath₂]
+      rcases Nat.eq_or_lt_of_le hdivLe with heq | hltK
+      · rw [heq]; exact progPosLt_of_same_outer_lt rfl rfl hltPl
+      · exact progPosLt_of_outer_lt (k₁ := b₁ / P.N) (k₂ := k₂) rfl rfl hltK
+    exact syncBefore_of_ev hDone₁ hSt (evInfo_hop_eq eC eW hrel ht₂Hi (Or.inl ⟨_, rfl⟩) rfl)
 
 /-! ### Part 5: 10-Role Unified Decoding (`BufRole`) & Pairwise Proof -/
 
@@ -804,63 +792,71 @@ inductive BufRole (P : FwdParams) (L : Launch ℝ) (cid : Dim3) (M₀ : Mem ℝ)
   | vW (b : Nat) (hb : b < P.T * P.N) (ht : t = 0) (hp : p = 0)
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         58368 + 28672 * ((b % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a.bytes : ℤ) ≤ 87040 + 28672 * ((b % 2 : Nat) : ℤ))
-      (hDone : ∃ tid idx tag, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oVFull (b % 2)) 28672) ((b / 2 : Nat) : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
-      (hStart : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts 0 idx tag (.waitParity (Fwd2D.oVEmpty (b % 2)) pr) (((b / 2 : Nat) : ℤ) - 1),
+      (hDone : ∃ tid idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oVFull (b % 2)) 28672) ((b / 2 : Nat) : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hStart : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts 0 (idxT0VEmptyW P.N b) tag (.waitParity (Fwd2D.oVEmpty (b % 2)) pr) (((b / 2 : Nat) : ℤ) - 1),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
       (hUniq : (b % P.N = 0 ∧ iters = [(0, b / P.N)] ∧ AccessChecks.classifyAccess a = some (.vWriteHead (b % 2))) ∨
                (0 < b % P.N ∧ iters = [(1, b % P.N - 1), (0, b / P.N)] ∧ AccessChecks.classifyAccess a = some (.vWriteInner (b % 2))))
-  | vR (b : Nat) (hb : b < P.T * P.N) (hRd : a.write = false)
+  | vR (b : Nat) (hb : b < P.T * P.N) (ht : t < 128) (hRd : a.write = false)
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         58368 + 28672 * ((b % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a.bytes : ℤ) ≤ 87040 + 28672 * ((b % 2 : Nat) : ℤ))
-      (hStart : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t idx tag (.waitParity (Fwd2D.oVFull (b % 2)) pr) ((b / 2 : Nat) : ℤ),
+      (hStart : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t (idxWg0VFullW (groupIdxOfTid t) P.N b) tag (.waitParity (Fwd2D.oVFull (b % 2)) pr) ((b / 2 : Nat) : ℤ),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
-      (hDone : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib Fwd2D.oBar2 1) (b : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hDone : ∃ idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib Fwd2D.oBar2 1) (b : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
   | kW (b : Nat) (hb : b < P.T * P.N) (ht : t = 0) (hp : p = 0)
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         132096 + 28672 * ((b % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a.bytes : ℤ) ≤ 160768 + 28672 * ((b % 2 : Nat) : ℤ))
-      (hDone : ∃ tid idx tag, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oKFull (b % 2)) 28672) ((b / 2 : Nat) : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
-      (hStart : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts 0 idx tag (.waitParity (Fwd2D.oKEmpty (b % 2)) pr) (((b / 2 : Nat) : ℤ) - 1),
+      (hDone : ∃ tid idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oKFull (b % 2)) 28672) ((b / 2 : Nat) : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hStart : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts 0 (idxT0KEmptyW P.N b) tag (.waitParity (Fwd2D.oKEmpty (b % 2)) pr) (((b / 2 : Nat) : ℤ) - 1),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
       (hUniq : (b % P.N = 0 ∧ iters = [(0, b / P.N)] ∧ AccessChecks.classifyAccess a = some (.kWriteHead (b % 2))) ∨
                (0 < b % P.N ∧ iters = [(1, b % P.N - 1), (0, b / P.N)] ∧ AccessChecks.classifyAccess a = some (.kWriteInner (b % 2))))
   | kR (b : Nat) (hb : b < P.T * P.N) (hRd : a.write = false)
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         132096 + 28672 * ((b % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a.bytes : ℤ) ≤ 160768 + 28672 * ((b % 2 : Nat) : ℤ))
-      (hStart : ∃ tid idx tag pr w, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.waitParity (Fwd2D.oKFull (b % 2)) pr) ((b / 2 : Nat) : ℤ),
-        dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters w ∧
-        (e.ev = w ∨ (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) e.ev w))
-      (hDone : ∃ tid idx tag c, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oKEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters c ∧
-        (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) c e.ev)
+      (hStart : ∃ tid tag pr w, 128 ≤ tid ∧ tid < 384 ∧ (256 ≤ tid → b % P.N = 0) ∧
+        ∃ e : EvInfo L cid M₀ cuts tid (idxConsKFullW (groupIdxOfTid tid) P.N b) tag (.waitParity (Fwd2D.oKFull (b % 2)) pr) ((b / 2 : Nat) : ℤ),
+          dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters w ∧
+          (e.ev = w ∨ MemBefore L cid M₀ cuts e.ev w))
+      (hDone : ∃ tid idx tag c, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oKEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters c ∧
+          MemBefore L cid M₀ cuts c e.ev)
   | qW (k : Nat) (hk : k < P.T) (ht : t = 0) (hp : p = 0) (hit : iters = [(0, k)])
       (hcls : AccessChecks.classifyAccess a = some .qWriteHead)
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         115712 ≤ addr ∧ addr + (a.bytes : ℤ) ≤ 132096)
-      (hDone : ∃ tid idx tag, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib Fwd2D.oQFull 16384) (k : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
-      (hStart : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts 0 idx tag (.waitRound Fwd2D.oBar8) (k : ℤ),
+      (hDone : ∃ tid idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib Fwd2D.oQFull 16384) (k : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hStart : ∃ tag, ∃ e : EvInfo L cid M₀ cuts 0 (idxHead 0 P.N k 7) tag (.waitRound Fwd2D.oBar8) (k : ℤ),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
-  | qR (k : Nat) (hk : k < P.T) (hRd : a.write = false)
+  | qR (k : Nat) (hk : k < P.T) (htLo : 128 ≤ t) (htHi : t < 384) (hRd : a.write = false)
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         115712 ≤ addr ∧ addr + (a.bytes : ℤ) ≤ 132096)
-      (hStart : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t idx tag (.waitParity Fwd2D.oQFull pr) (k : ℤ),
+      (hStart : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t (idxHead (groupIdxOfTid t) P.N k 0) tag (.waitParity Fwd2D.oQFull pr) (k : ℤ),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
-      (hDone : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib Fwd2D.oBar8 1) ((k + 1 : Nat) : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hDone : ∃ idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib Fwd2D.oBar8 1) ((k + 1 : Nat) : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
   | vtW (k b sub : Nat) (isTail : Bool) (hk : k < P.T) (hb : b < P.T * P.N)
       (hkb : k = b / P.N) (hbLe : b ≤ k * P.N + (P.N - 1))
       (ht : t < 128) (hp : p < 8) (hbytes : a.bytes = 2)
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         1024 + 28672 * ((b % 2 : Nat) : ℤ) ≤ addr ∧ addr + 2 ≤ 29696 + 28672 * ((b % 2 : Nat) : ℤ))
-      (hStartBarO : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t idx tag (.waitParity Fwd2D.oBarO pr) ((k : ℤ) - 1),
+      (hStartBarO : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t (idxHead (groupIdxOfTid t) P.N k (wg0BarOIdx (groupIdxOfTid t))) tag (.waitParity Fwd2D.oBarO pr) ((k : ℤ) - 1),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
-      (hStartVtEmpty : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t idx tag (.waitParity (Fwd2D.oVtEmpty (b % 2)) pr) (((b / 2 : Nat) : ℤ) - 1),
+      (hStartVtEmpty : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t (idxWg0VtEmptyW (groupIdxOfTid t) P.N b) tag (.waitParity (Fwd2D.oVtEmpty (b % 2)) pr) (((b / 2 : Nat) : ℤ) - 1),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
-      (hDoneVtFull : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib (Fwd2D.oVtFull (b % 2)) 1) ((b / 2 : Nat) : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hDoneVtFull : ∃ idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib (Fwd2D.oVtFull (b % 2)) 1) ((b / 2 : Nat) : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
       (hChunk :
         let addrs := if isTail then AccessChecks.vtTailAddrs else AccessChecks.vtInnerAddrs
         let stTerm := if isTail then AccessChecks.stageT147 else AccessChecks.stageT62
@@ -876,25 +872,29 @@ inductive BufRole (P : FwdParams) (L : Launch ℝ) (cid : Dim3) (M₀ : Mem ℝ)
   | vtR (k b : Nat) (hk : k < P.T) (hb : b < P.T * P.N) (hkb : k = b / P.N) (hRd : a.write = false)
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         1024 + 28672 * ((b % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a.bytes : ℤ) ≤ 29696 + 28672 * ((b % 2 : Nat) : ℤ))
-      (hStartVtFull : ∃ tid idx tag pr w, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.waitParity (Fwd2D.oVtFull (b % 2)) pr) ((b / 2 : Nat) : ℤ),
-        dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters w ∧
-        (e.ev = w ∨ (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) e.ev w))
-      (hDoneVtEmpty : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib (Fwd2D.oVtEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
-      (hDoneBar1 : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib Fwd2D.oBar1 1) ((2 * k : Nat) : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hStartVtFull : ∃ tid tag pr w, 128 ≤ tid ∧ tid < 384 ∧ (256 ≤ tid → b % P.N = P.N - 1) ∧
+        ∃ e : EvInfo L cid M₀ cuts tid (idxConsVtFullW (groupIdxOfTid tid) P.N b) tag (.waitParity (Fwd2D.oVtFull (b % 2)) pr) ((b / 2 : Nat) : ℤ),
+          dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters w ∧
+          (e.ev = w ∨ MemBefore L cid M₀ cuts e.ev w))
+      (hDoneVtEmpty : ∃ idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib (Fwd2D.oVtEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hDoneBar1 : ∃ idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib Fwd2D.oBar1 1) ((2 * k : Nat) : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
   | oW (k sub : Nat) (hk : k < P.T) (htLo : 128 ≤ t) (htHi : t < 384) (hp : p < 8)
       (hit : iters = [(0, k)]) (hbytes : a.bytes = 2)
       (hpath : ∃ p2 ≥ 80, a.syncPath = [TaggedHb.l0Place (groupIdxOfTid t), p2])
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         0 ≤ addr ∧ addr + 2 ≤ 32768)
-      (hStartBar1 : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t idx tag (.waitRound Fwd2D.oBar1) ((2 * k : Nat) : ℤ),
+      (hStartBar1 : ∃ tag, ∃ e : EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 6) tag (.waitRound Fwd2D.oBar1) ((2 * k : Nat) : ℤ),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
-      (hStartVtFullTail : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t idx tag
+      (hStartVtFullTail : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 1) tag
           (.waitParity (Fwd2D.oVtFull ((k * P.N + (P.N - 1)) % 2)) pr) (((k * P.N + (P.N - 1)) / 2 : Nat) : ℤ),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
-      (hDoneBar1 : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib Fwd2D.oBar1 1) ((2 * k + 1 : Nat) : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hDoneBar1 : ∃ idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts t idx tag (.contrib Fwd2D.oBar1 1) ((2 * k + 1 : Nat) : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
       (hChunk : AccessChecks.classifyAccess a = some (.oWrite (groupIdxOfTid t) sub) ∧
         sub < AccessChecks.oAddrs.length ∧
         ∃ ch < 2048,
@@ -905,10 +905,11 @@ inductive BufRole (P : FwdParams) (L : Launch ℝ) (cid : Dim3) (M₀ : Mem ℝ)
       (hpath : ∃ p2 ≥ 80, a.syncPath = [TaggedHb.l0Place (groupIdxOfTid t), p2])
       (hBounds : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t p iters) M₀ a.addr = some addr →
         0 ≤ addr ∧ addr + (a.bytes : ℤ) ≤ 32768)
-      (hStartBar1 : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts 352 idx tag (.waitRound Fwd2D.oBar1) ((2 * k + 1 : Nat) : ℤ),
+      (hStartBar1 : ∃ tag, ∃ e : EvInfo L cid M₀ cuts 352 (idxTail 7 P.N k 9) tag (.waitRound Fwd2D.oBar1) ((2 * k + 1 : Nat) : ℤ),
         dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev)
-      (hDoneBarO : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts 352 idx tag (.contrib Fwd2D.oBarO 1) (k : ℤ),
-        dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
+      (hDoneBarO : ∃ idx tag, tag.releasing = true ∧
+        ∃ e : EvInfo L cid M₀ cuts 352 idx tag (.contrib Fwd2D.oBarO 1) (k : ℤ),
+          dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev)
 
 private theorem findIdx?_eq_some_getElem {α : Type} {p : α → Bool} {xs : List α} {i : Nat}
     (h : xs.findIdx? p = some i) : ∃ hi : i < xs.length, p (xs[i]'hi) = true := by
@@ -948,9 +949,6 @@ private theorem batch_le_of_k_le {b k₁ k₂ N : Nat} (hb : b ≤ k₁ * N + (N
 private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (hbAll : ∀ t < 384, BaseEnv P (cutThreadEnv cuts L cid t))
     (hT : TaggedEq P L cid M₀ cuts)
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     {a : SharedAccessSummary} {cls : AC} {t p : Nat} {iters : List (Nat × Nat)}
     (haMem : a ∈ summary.sharedAccesses)
     (hcls : AccessChecks.classifyAccess a = some cls)
@@ -979,8 +977,8 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
       have haddr := evalPure_sound (atoms := []) (env := accessValEnv cuts L cid 0 0 [(0, k)]) (M₀ := M₀)
         (fun _ h => by cases h) rfl rfl hq1.2
       refine BufRole.qW k hk rfl rfl rfl hclsOrig (fun addr ha => by rw [haddr] at ha; cases ha; omega) ?_ ?_
-      · exact ⟨_, _, _, ev_copyQ0 hT hk, done_of_copy _ h1.1.2 rfl rfl hq1.1.1.2.symm rfl⟩
-      · exact ⟨_, _, ev_t0_head_bar8W hT hk, start_of_ev _ rfl rfl (by rw [hq1.1.1.2]; exact progPosLt_of_same_outer_lt rfl rfl (by omega))⟩
+      · exact ⟨_, _, _, rfl, ev_copyQ0 hT hk, done_of_copy _ h1.1.2 rfl rfl hq1.1.1.2.symm rfl⟩
+      · exact ⟨_, ev_t0_head_bar8W hT hk, start_of_ev _ rfl rfl (by rw [hq1.1.1.2]; exact progPosLt_of_same_outer_lt rfl rfl (by omega))⟩
     rcases if_eq_some_elim hcls with ⟨h2, hcls⟩ | ⟨_, hcls⟩
     · rcases if_eq_some_elim hcls with ⟨hv0, hcls⟩ | ⟨_, hcls⟩
       · -- vWriteHead 0
@@ -993,9 +991,11 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have haddr := evalPure_sound (atoms := [(AccessChecks.stageT7, 0)]) (env := accessValEnv cuts L cid 0 0 [(0, k)]) (M₀ := M₀)
           (fun q hq => by simp at hq; subst hq; simpa [← hs0] using hst) rfl rfl hv0.2
         have hbLt : k * P.N < P.T * P.N := Nat.mul_lt_mul_of_pos_right hk hNpos
+        have hidx : idxT0VEmptyW P.N (k * P.N) = idxHead 0 P.N k 0 := by
+          simp [idxT0VEmptyW, Nat.mul_mod_left, Nat.mul_div_cancel k hNpos]
         refine BufRole.vW (k * P.N) hbLt rfl rfl (fun addr ha => by rw [haddr] at ha; cases ha; rw [← hs0]; omega) ?_ ?_ ?_
-        · refine ⟨_, _, _, ev_copyV0 hT hk, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hv0.1.1, ← hs0]
-        · refine ⟨_, _, _, ev_t0_head_vEmptyW hT hk, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, _, rfl, ev_copyV0 hT hk, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hv0.1.1, ← hs0]
+        · rw [hidx]; refine ⟨_, _, ev_t0_head_vEmptyW hT hk, start_of_ev _ rfl rfl ?_⟩
           rw [hv0.1.1, ← hs0]; exact progPosLt_of_same_outer_lt rfl rfl (by omega)
         · left; refine ⟨Nat.mul_mod_left k P.N, ?_, ?_⟩
           · rw [Nat.mul_div_cancel k hNpos]
@@ -1011,9 +1011,11 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have haddr := evalPure_sound (atoms := [(AccessChecks.stageT7, 1)]) (env := accessValEnv cuts L cid 0 0 [(0, k)]) (M₀ := M₀)
           (fun q hq => by simp at hq; subst hq; simpa [← hs1] using hst) rfl rfl hv1.2
         have hbLt : k * P.N < P.T * P.N := Nat.mul_lt_mul_of_pos_right hk hNpos
+        have hidx : idxT0VEmptyW P.N (k * P.N) = idxHead 0 P.N k 0 := by
+          simp [idxT0VEmptyW, Nat.mul_mod_left, Nat.mul_div_cancel k hNpos]
         refine BufRole.vW (k * P.N) hbLt rfl rfl (fun addr ha => by rw [haddr] at ha; cases ha; rw [← hs1]; omega) ?_ ?_ ?_
-        · refine ⟨_, _, _, ev_copyV0 hT hk, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hv1.1.1, ← hs1]
-        · refine ⟨_, _, _, ev_t0_head_vEmptyW hT hk, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, _, rfl, ev_copyV0 hT hk, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hv1.1.1, ← hs1]
+        · rw [hidx]; refine ⟨_, _, ev_t0_head_vEmptyW hT hk, start_of_ev _ rfl rfl ?_⟩
           rw [hv1.1.1, ← hs1]; exact progPosLt_of_same_outer_lt rfl rfl (by omega)
         · left; refine ⟨Nat.mul_mod_left k P.N, ?_, ?_⟩
           · rw [Nat.mul_div_cancel k hNpos]
@@ -1029,9 +1031,11 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have haddr := evalPure_sound (atoms := [(AccessChecks.stageT7, 0)]) (env := accessValEnv cuts L cid 0 0 [(0, k)]) (M₀ := M₀)
           (fun q hq => by simp at hq; subst hq; simpa [← hs0] using hst) rfl rfl hk0.2
         have hbLt : k * P.N < P.T * P.N := Nat.mul_lt_mul_of_pos_right hk hNpos
+        have hidx : idxT0KEmptyW P.N (k * P.N) = idxHead 0 P.N k 3 := by
+          simp [idxT0KEmptyW, Nat.mul_mod_left, Nat.mul_div_cancel k hNpos]
         refine BufRole.kW (k * P.N) hbLt rfl rfl (fun addr ha => by rw [haddr] at ha; cases ha; rw [← hs0]; omega) ?_ ?_ ?_
-        · refine ⟨_, _, _, ev_copyK0 hT hk, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hk0.1.1, ← hs0]
-        · refine ⟨_, _, _, ev_t0_head_kEmptyW hT hk, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, _, rfl, ev_copyK0 hT hk, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hk0.1.1, ← hs0]
+        · rw [hidx]; refine ⟨_, _, ev_t0_head_kEmptyW hT hk, start_of_ev _ rfl rfl ?_⟩
           rw [hk0.1.1, ← hs0]; exact progPosLt_of_same_outer_lt rfl rfl (by omega)
         · left; refine ⟨Nat.mul_mod_left k P.N, ?_, ?_⟩
           · rw [Nat.mul_div_cancel k hNpos]
@@ -1047,9 +1051,11 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have haddr := evalPure_sound (atoms := [(AccessChecks.stageT7, 1)]) (env := accessValEnv cuts L cid 0 0 [(0, k)]) (M₀ := M₀)
           (fun q hq => by simp at hq; subst hq; simpa [← hs1] using hst) rfl rfl hk1.2
         have hbLt : k * P.N < P.T * P.N := Nat.mul_lt_mul_of_pos_right hk hNpos
+        have hidx : idxT0KEmptyW P.N (k * P.N) = idxHead 0 P.N k 3 := by
+          simp [idxT0KEmptyW, Nat.mul_mod_left, Nat.mul_div_cancel k hNpos]
         refine BufRole.kW (k * P.N) hbLt rfl rfl (fun addr ha => by rw [haddr] at ha; cases ha; rw [← hs1]; omega) ?_ ?_ ?_
-        · refine ⟨_, _, _, ev_copyK0 hT hk, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hk1.1.1, ← hs1]
-        · refine ⟨_, _, _, ev_t0_head_kEmptyW hT hk, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, _, rfl, ev_copyK0 hT hk, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hk1.1.1, ← hs1]
+        · rw [hidx]; refine ⟨_, _, ev_t0_head_kEmptyW hT hk, start_of_ev _ rfl rfl ?_⟩
           rw [hk1.1.1, ← hs1]; exact progPosLt_of_same_outer_lt rfl rfl (by omega)
         · left; refine ⟨Nat.mul_mod_left k P.N, ?_, ?_⟩
           · rw [Nat.mul_div_cancel k hNpos]
@@ -1073,9 +1079,11 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have hbk : (k * P.N + m + 1) / P.N = k := by
           have : k * P.N + m + 1 = (m + 1) + k * P.N := by omega
           rw [this, Nat.add_mul_div_right _ _ hNpos, Nat.div_eq_of_lt (by omega), Nat.zero_add]
+        have hidx : idxT0VEmptyW P.N (k * P.N + m + 1) = idxInner 0 P.N k m 0 := by
+          simp [idxT0VEmptyW, hbm, hbk]
         refine BufRole.vW (k * P.N + m + 1) hbLt rfl rfl (fun addr ha => by rw [haddr] at ha; cases ha; rw [← hs0]; omega) ?_ ?_ ?_
-        · refine ⟨_, _, _, ev_copyV1 hT hk hm, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hvi0.1.1, ← hs0]
-        · refine ⟨_, _, _, ev_t0_inner_vEmptyW hT hk hm, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, _, rfl, ev_copyV1 hT hk hm, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hvi0.1.1, ← hs0]
+        · rw [hidx]; refine ⟨_, _, ev_t0_inner_vEmptyW hT hk hm, start_of_ev _ rfl rfl ?_⟩
           rw [hvi0.1.1, ← hs0]; exact progPosLt_of_same_inner_lt (by omega)
         · right; refine ⟨by omega, by simp [hbm, hbk], by simpa [← hs0] using hclsOrig⟩
       rcases if_eq_some_elim hcls with ⟨hvi1, hcls⟩ | ⟨_, hcls⟩
@@ -1095,9 +1103,11 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have hbk : (k * P.N + m + 1) / P.N = k := by
           have : k * P.N + m + 1 = (m + 1) + k * P.N := by omega
           rw [this, Nat.add_mul_div_right _ _ hNpos, Nat.div_eq_of_lt (by omega), Nat.zero_add]
+        have hidx : idxT0VEmptyW P.N (k * P.N + m + 1) = idxInner 0 P.N k m 0 := by
+          simp [idxT0VEmptyW, hbm, hbk]
         refine BufRole.vW (k * P.N + m + 1) hbLt rfl rfl (fun addr ha => by rw [haddr] at ha; cases ha; rw [← hs1]; omega) ?_ ?_ ?_
-        · refine ⟨_, _, _, ev_copyV1 hT hk hm, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hvi1.1.1, ← hs1]
-        · refine ⟨_, _, _, ev_t0_inner_vEmptyW hT hk hm, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, _, rfl, ev_copyV1 hT hk hm, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hvi1.1.1, ← hs1]
+        · rw [hidx]; refine ⟨_, _, ev_t0_inner_vEmptyW hT hk hm, start_of_ev _ rfl rfl ?_⟩
           rw [hvi1.1.1, ← hs1]; exact progPosLt_of_same_inner_lt (by omega)
         · right; refine ⟨by omega, by simp [hbm, hbk], by simpa [← hs1] using hclsOrig⟩
       rcases if_eq_some_elim hcls with ⟨hki0, hcls⟩ | ⟨_, hcls⟩
@@ -1117,9 +1127,11 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have hbk : (k * P.N + m + 1) / P.N = k := by
           have : k * P.N + m + 1 = (m + 1) + k * P.N := by omega
           rw [this, Nat.add_mul_div_right _ _ hNpos, Nat.div_eq_of_lt (by omega), Nat.zero_add]
+        have hidx : idxT0KEmptyW P.N (k * P.N + m + 1) = idxInner 0 P.N k m 3 := by
+          simp [idxT0KEmptyW, hbm, hbk]
         refine BufRole.kW (k * P.N + m + 1) hbLt rfl rfl (fun addr ha => by rw [haddr] at ha; cases ha; rw [← hs0]; omega) ?_ ?_ ?_
-        · refine ⟨_, _, _, ev_copyK1 hT hk hm, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hki0.1.1, ← hs0]
-        · refine ⟨_, _, _, ev_t0_inner_kEmptyW hT hk hm, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, _, rfl, ev_copyK1 hT hk hm, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hki0.1.1, ← hs0]
+        · rw [hidx]; refine ⟨_, _, ev_t0_inner_kEmptyW hT hk hm, start_of_ev _ rfl rfl ?_⟩
           rw [hki0.1.1, ← hs0]; exact progPosLt_of_same_inner_lt (by omega)
         · right; refine ⟨by omega, by simp [hbm, hbk], by simpa [← hs0] using hclsOrig⟩
       rcases if_eq_some_elim hcls with ⟨hki1, hcls⟩ | ⟨_, hcls⟩
@@ -1139,9 +1151,11 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have hbk : (k * P.N + m + 1) / P.N = k := by
           have : k * P.N + m + 1 = (m + 1) + k * P.N := by omega
           rw [this, Nat.add_mul_div_right _ _ hNpos, Nat.div_eq_of_lt (by omega), Nat.zero_add]
+        have hidx : idxT0KEmptyW P.N (k * P.N + m + 1) = idxInner 0 P.N k m 3 := by
+          simp [idxT0KEmptyW, hbm, hbk]
         refine BufRole.kW (k * P.N + m + 1) hbLt rfl rfl (fun addr ha => by rw [haddr] at ha; cases ha; rw [← hs1]; omega) ?_ ?_ ?_
-        · refine ⟨_, _, _, ev_copyK1 hT hk hm, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hki1.1.1, ← hs1]
-        · refine ⟨_, _, _, ev_t0_inner_kEmptyW hT hk hm, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, _, rfl, ev_copyK1 hT hk hm, done_of_copy _ h1.1.2 rfl rfl ?_ rfl⟩; simp [hki1.1.1, ← hs1]
+        · rw [hidx]; refine ⟨_, _, ev_t0_inner_kEmptyW hT hk hm, start_of_ev _ rfl rfl ?_⟩
           rw [hki1.1.1, ← hs1]; exact progPosLt_of_same_inner_lt (by omega)
         · right; refine ⟨by omega, by simp [hbm, hbk], by simpa [← hs1] using hclsOrig⟩
       cases hcls
@@ -1158,6 +1172,14 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have ht128 := tid_lt_128_of_gi_lt3 ht384 (by omega)
         have hp8 : p < 8 := by omega
         have hbLt : k * P.N + m < P.T * P.N := batch_lt_mul hk (by omega)
+        have hbk : (k * P.N + m) / P.N = k := by
+          have : k * P.N + m = m + k * P.N := by omega
+          rw [this, Nat.add_mul_div_right _ _ hNpos, Nat.div_eq_of_lt (by omega), Nat.zero_add]
+        have hbm : (k * P.N + m) % P.N = m := by
+          have : k * P.N + m = m + k * P.N := by omega
+          rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
+        have hidx : idxWg0VFullW (groupIdxOfTid t) P.N (k * P.N + m) = idxInner (groupIdxOfTid t) P.N k m (wg0InnerOff (groupIdxOfTid t)) := by
+          simp [idxWg0VFullW, hbm, hbk, hm]
         obtain ⟨ad, hadMem, hadEq⟩ := List.any_eq_true.mp hva
         rw [symTermEq_iff] at hadEq
         have hst := (eval_inner_terms (env := accessValEnv cuts L cid t p [(1, m), (0, k)]) (M₀ := M₀) (t := t) (accessValEnv_baseEnv hb) rfl rfl rfl hk hm).2.2.2.2.1
@@ -1172,14 +1194,14 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
             obtain ⟨z, hz, hlo, hhi⟩ := checkBounds8V_sound (by omega) (by omega) AccessChecks.thm_vReadIn1 ht128 hp8 hadMem
               (fun q hq => by simp at hq; subst hq; simpa [hs1] using hst) rfl rfl
             rw [hz] at ha; cases ha; rw [hs1, hwg0.1.2]; omega
-        refine BufRole.vR (k * P.N + m) hbLt hwg0nw hB ?_ ?_
-        · refine ⟨_, _, _, ev_wg0_inner_vFullW hT ht128 hk hm, start_of_ev _ rfl rfl ?_⟩
+        refine BufRole.vR (k * P.N + m) hbLt ht128 hwg0nw hB ?_ ?_
+        · rw [hidx]; refine ⟨_, _, ev_wg0_inner_vFullW hT ht128 hk hm, start_of_ev _ rfl rfl ?_⟩
           rw [hwg0i.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
           apply progPosLt_of_same_inner_lt
           have hgi3 : groupIdxOfTid t < 3 := by omega
           unfold wg0InnerBasePl AccessChecks.wg0InnerPl
           generalize groupIdxOfTid t = g at hgi3 ⊢; interval_cases g <;> simp <;> omega
-        · refine ⟨_, _, ev_wg0_inner_bar2C hT ht128 hk hm, done_of_sync _ hwg0.1.1.2 rfl rfl ?_⟩
+        · refine ⟨_, _, rfl, ev_wg0_inner_bar2C hT ht128 hk hm, done_of_sync _ hwg0.1.1.2 rfl rfl rfl ?_⟩
           rw [hwg0i.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
           apply progPosLe_of_same_inner_le
           have hgi3 : groupIdxOfTid t < 3 := by omega
@@ -1204,6 +1226,8 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
           have hbm : (k * P.N + m) % P.N = m := by
             have : k * P.N + m = m + k * P.N := by omega
             rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
+          have hidx : idxWg0VtEmptyW (groupIdxOfTid t) P.N (k * P.N + m) = idxInner (groupIdxOfTid t) P.N k m (wg0InnerOff (groupIdxOfTid t) + 1) := by
+            simp [idxWg0VtEmptyW, hbm, ← hbk, hm]
           have hst := (eval_inner_terms (env := accessValEnv cuts L cid t p [(1, m), (0, k)]) (M₀ := M₀) (t := t) (accessValEnv_baseEnv hb) rfl rfl rfl hk hm).2.2.2.2.1
           have hCh : ∃ ch < 1792,
               chunkOf [(AccessChecks.stageT62, (((k * P.N + m) % 2 : Nat) : ℤ))] AccessChecks.vtInnerAddrs 0
@@ -1228,19 +1252,19 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
             have : t % 4 < 4 := Nat.mod_lt _ (by omega); have : p % 2 < 2 := Nat.mod_lt _ (by omega)
             split_ifs <;> omega
           refine BufRole.vtW k (k * P.N + m) sub false hk hbLt hbk (by omega) ht128 hp8 hwg0.1.2 hB ?_ ?_ ?_ ?_
-          · refine ⟨_, _, _, ev_wg0_head_barOW hT ht128 hk, start_of_ev _ rfl rfl ?_⟩
+          · refine ⟨_, _, ev_wg0_head_barOW hT ht128 hk, start_of_ev _ rfl rfl ?_⟩
             rw [hwg0i.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
             apply progPosLt_of_same_outer_lt (k := k) rfl rfl
             have hgi3 : groupIdxOfTid t < 3 := by omega
             unfold wg0BarOPl TaggedHb.l1Place
             generalize groupIdxOfTid t = g at hgi3 ⊢; interval_cases g <;> simp <;> omega
-          · refine ⟨_, _, _, ev_wg0_inner_vtEmptyW hT ht128 hk hm, start_of_ev _ rfl rfl ?_⟩
+          · rw [hidx]; refine ⟨_, _, ev_wg0_inner_vtEmptyW hT ht128 hk hm, start_of_ev _ rfl rfl ?_⟩
             rw [hwg0i.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
             apply progPosLt_of_same_inner_lt
             have hgi3 : groupIdxOfTid t < 3 := by omega
             unfold wg0InnerBasePl AccessChecks.wg0InnerPl
             generalize groupIdxOfTid t = g at hgi3 ⊢; interval_cases g <;> simp <;> omega
-          · refine ⟨_, _, ev_wg0_inner_vtFullC hT ht128 hk hm, done_of_sync _ hwg0.1.1.2 rfl rfl ?_⟩
+          · refine ⟨_, _, rfl, ev_wg0_inner_vtFullC hT ht128 hk hm, done_of_sync _ hwg0.1.1.2 rfl rfl rfl ?_⟩
             rw [hwg0i.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
             apply progPosLe_of_same_inner_le
             have hgi3 : groupIdxOfTid t < 3 := by omega
@@ -1258,6 +1282,14 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have ht128 := tid_lt_128_of_gi_lt3 ht384 (by omega)
         have hp8 : p < 8 := by omega
         have hbLt : k * P.N + (P.N - 1) < P.T * P.N := batch_lt_mul hk (by omega)
+        have hbk : (k * P.N + (P.N - 1)) / P.N = k := by
+          have : k * P.N + (P.N - 1) = (P.N - 1) + k * P.N := by omega
+          rw [this, Nat.add_mul_div_right _ _ hNpos, Nat.div_eq_of_lt (by omega), Nat.zero_add]
+        have hbm : (k * P.N + (P.N - 1)) % P.N = P.N - 1 := by
+          have : k * P.N + (P.N - 1) = (P.N - 1) + k * P.N := by omega
+          rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
+        have hidx : idxWg0VFullW (groupIdxOfTid t) P.N (k * P.N + (P.N - 1)) = idxTail (groupIdxOfTid t) P.N k 0 := by
+          simp [idxWg0VFullW, hbm, hbk]
         obtain ⟨ad, hadMem, hadEq⟩ := List.any_eq_true.mp hva
         rw [symTermEq_iff] at hadEq
         have hst := (eval_head_terms (env := accessValEnv cuts L cid t p [(0, k)]) (M₀ := M₀) (t := t) (accessValEnv_baseEnv hb) rfl rfl hk).2.2.2.2.2.2.1
@@ -1273,14 +1305,14 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
             obtain ⟨z, hz, hlo, hhi⟩ := checkBounds8V_sound (by omega) (by omega) AccessChecks.thm_vReadTl1 ht128 hp8 hadMem
               (fun q hq => by simp at hq; subst hq; simpa [hs1] using hst) rfl rfl
             rw [hz] at ha; cases ha; rw [hs1, hwg0.1.2]; omega
-        refine BufRole.vR (k * P.N + (P.N - 1)) hbLt hwg0tnw hB ?_ ?_
-        · refine ⟨_, _, _, ev_wg0_tail_vFullW hT ht128 hk, start_of_ev _ rfl rfl ?_⟩
+        refine BufRole.vR (k * P.N + (P.N - 1)) hbLt ht128 hwg0tnw hB ?_ ?_
+        · rw [hidx]; refine ⟨_, _, ev_wg0_tail_vFullW hT ht128 hk, start_of_ev _ rfl rfl ?_⟩
           rw [hwg0t.1.2, ← hgiEq, l0Place_eq]
           apply progPosLt_of_same_outer_lt rfl rfl
           have hgi3 : groupIdxOfTid t < 3 := by omega
           unfold wg0TailBasePl AccessChecks.wg0TailPl
           generalize groupIdxOfTid t = g at hgi3 ⊢; interval_cases g <;> simp <;> omega
-        · refine ⟨_, _, ev_wg0_tail_bar2C hT ht128 hk, done_of_sync _ hwg0.1.1.2 rfl rfl ?_⟩
+        · refine ⟨_, _, rfl, ev_wg0_tail_bar2C hT ht128 hk, done_of_sync _ hwg0.1.1.2 rfl rfl rfl ?_⟩
           rw [hwg0t.1.2, ← hgiEq, l0Place_eq]
           apply progPosLe_of_same_outer_le
           have hgi3 : groupIdxOfTid t < 3 := by omega
@@ -1305,6 +1337,8 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
           have hbm : (k * P.N + (P.N - 1)) % P.N = P.N - 1 := by
             have : k * P.N + (P.N - 1) = (P.N - 1) + k * P.N := by omega
             rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
+          have hidx : idxWg0VtEmptyW (groupIdxOfTid t) P.N (k * P.N + (P.N - 1)) = idxTail (groupIdxOfTid t) P.N k 1 := by
+            simp [idxWg0VtEmptyW, hbm, ← hbk]
           have hst := (eval_head_terms (env := accessValEnv cuts L cid t p [(0, k)]) (M₀ := M₀) (t := t) (accessValEnv_baseEnv hb) rfl rfl hk).2.2.2.2.2.2.1
           have hCh : ∃ ch < 1792,
               chunkOf [(AccessChecks.stageT147, (((k * P.N + (P.N - 1)) % 2 : Nat) : ℤ))] AccessChecks.vtTailAddrs 0
@@ -1330,19 +1364,19 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
             have : t % 4 < 4 := Nat.mod_lt _ (by omega); have : p % 2 < 2 := Nat.mod_lt _ (by omega)
             split_ifs <;> omega
           refine BufRole.vtW k (k * P.N + (P.N - 1)) sub true hk hbLt hbk (by omega) ht128 hp8 hwg0.1.2 hB ?_ ?_ ?_ ?_
-          · refine ⟨_, _, _, ev_wg0_head_barOW hT ht128 hk, start_of_ev _ rfl rfl ?_⟩
+          · refine ⟨_, _, ev_wg0_head_barOW hT ht128 hk, start_of_ev _ rfl rfl ?_⟩
             rw [hwg0t.1.2, ← hgiEq, l0Place_eq]
             apply progPosLt_of_same_outer_lt (k := k) rfl rfl
             have hgi3 : groupIdxOfTid t < 3 := by omega
             unfold wg0BarOPl AccessChecks.wg0TailPl
             generalize groupIdxOfTid t = g at hgi3 ⊢; interval_cases g <;> simp <;> omega
-          · refine ⟨_, _, _, ev_wg0_tail_vtEmptyW hT ht128 hk, start_of_ev _ rfl rfl ?_⟩
+          · rw [hidx]; refine ⟨_, _, ev_wg0_tail_vtEmptyW hT ht128 hk, start_of_ev _ rfl rfl ?_⟩
             rw [hwg0t.1.2, ← hgiEq, l0Place_eq]
             apply progPosLt_of_same_outer_lt (k := k) rfl rfl
             have hgi3 : groupIdxOfTid t < 3 := by omega
             unfold wg0TailBasePl AccessChecks.wg0TailPl
             generalize groupIdxOfTid t = g at hgi3 ⊢; interval_cases g <;> simp <;> omega
-          · refine ⟨_, _, ev_wg0_tail_vtFullC hT ht128 hk, done_of_sync _ hwg0.1.1.2 rfl rfl ?_⟩
+          · refine ⟨_, _, rfl, ev_wg0_tail_vtFullC hT ht128 hk, done_of_sync _ hwg0.1.1.2 rfl rfl rfl ?_⟩
             rw [hwg0t.1.2, ← hgiEq, l0Place_eq]
             apply progPosLe_of_same_outer_le
             have hgi3 : groupIdxOfTid t < 3 := by omega
@@ -1377,13 +1411,13 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
         have hpathEq : a.syncPath = [TaggedHb.l0Place (groupIdxOfTid t), TaggedHb.consTailBar1CPl (groupIdxOfTid t)] := by
           rw [hoWi.1.2, ← hgiEq, l0Place_eq, consTailBar1CPl_eq]
         refine BufRole.oW k sub hk htLo htHi hp8 rfl hoW.1.2 ⟨_, hp2Ge, hpathEq⟩ hB ?_ ?_ ?_ ?_
-        · refine ⟨_, _, ev_cons_tail_bar1W_2k hT htLo htHi hk, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, ev_cons_tail_bar1W_2k hT htLo htHi hk, start_of_ev _ rfl rfl ?_⟩
           rw [hpathEq]; apply progPosLt_of_same_outer_lt rfl rfl
           unfold consTailBar1WPl TaggedHb.consTailBar1CPl; split_ifs <;> omega
-        · refine ⟨_, _, _, ev_cons_tail_vtFullW hT htLo htHi hk, start_of_ev _ rfl rfl ?_⟩
+        · refine ⟨_, _, ev_cons_tail_vtFullW hT htLo htHi hk, start_of_ev _ rfl rfl ?_⟩
           rw [hpathEq]; apply progPosLt_of_same_outer_lt rfl rfl
           unfold consTailVtFullPl TaggedHb.consTailBar1CPl; split_ifs <;> omega
-        · refine ⟨_, _, ev_cons_tail_bar1C_2k1 hT htLo htHi hk, done_of_sync _ hoW.1.1.2 rfl rfl ?_⟩
+        · refine ⟨_, _, rfl, ev_cons_tail_bar1C_2k1 hT htLo htHi hk, done_of_sync _ hoW.1.1.2 rfl rfl rfl ?_⟩
           rw [hpathEq]; exact progPosLe_of_same_outer_le (by omega)
         · exact ⟨by simpa [hgiEq] using hclsOrig, hsubLt, ch, hchLt, hchEq, by simpa using haddrEq⟩
     cases hcls
@@ -1410,9 +1444,9 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
             (fun _ h => by cases h) rfl rfl (by rw [evalPure_noTid_eq (t₂ := 0) hnt]; exact hoRi.2)
           rw [he] at ha; cases ha; omega
       refine BufRole.oR k hk rfl rfl hoR.1.1.1.2 ⟨86, by omega, by simpa [TaggedHb.l0Place, groupIdxOfTid] using hoRi.1.1.1.1.1.2⟩ hB ?_ ?_
-      · refine ⟨_, _, ev_t352_tail_bar1W_2k1 hT hk, start_of_ev _ rfl rfl ?_⟩
+      · refine ⟨_, ev_t352_tail_bar1W_2k1 hT hk, start_of_ev _ rfl rfl ?_⟩
         rw [hoRi.1.1.1.1.1.2]; exact progPosLt_of_same_outer_lt rfl rfl (by omega)
-      · refine ⟨_, _, ev_t352_tail_barOC hT hk, done_of_eng _ hoR.1.1.2 (by rw [hoRi.1.1.1.1.2]; simp) (by rw [hoR.1.1.1.1, hoRi.1.1.1.1.1.2]; exact hoRi.1.1.1.2) (by omega) rfl rfl ?_⟩
+      · refine ⟨_, _, rfl, ev_t352_tail_barOC hT hk, done_of_eng _ hoR.1.1.2 (by rw [hoRi.1.1.1.1.2]; simp) (by rw [hoR.1.1.1.1, hoRi.1.1.1.1.1.2]; exact hoRi.1.1.1.2) (by omega) rfl rfl ?_⟩
         rw [hoRi.1.1.1.1.2]; exact progPosLe_of_same_outer_le (by omega)
     cases hcls
   rcases if_eq_some_elim hcls with ⟨heng, hcls⟩ | ⟨_, hcls⟩
@@ -1454,10 +1488,10 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                   have hz := evalPure_sound (atoms := []) (env := accessValEnv cuts L cid t 0 [(0, k)]) (M₀ := M₀)
                     (fun _ h => by cases h) rfl rfl hev
                   rw [hz] at ha; cases ha; omega
-              refine BufRole.qR k hk heng.1.1.1.2 hB ?_ ?_
-              · refine ⟨_, _, _, ev_cons_head_qFullW hT htLo htHi hk, start_of_ev _ rfl rfl ?_⟩
+              refine BufRole.qR k hk htLo htHi heng.1.1.1.2 hB ?_ ?_
+              · refine ⟨_, _, ev_cons_head_qFullW hT htLo htHi hk, start_of_ev _ rfl rfl ?_⟩
                 rw [hsp, hpl.1.1, ← hgiEq, l0Place_eq]; exact progPosLt_of_same_outer_lt rfl rfl (by omega)
-              · refine ⟨_, _, ev_cons_tail_bar8C hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hqRh.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
+              · refine ⟨_, _, rfl, ev_cons_tail_bar8C hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hqRh.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
                 rw [hqRh.2, ← hgiEq, l0Place_eq]; apply progPosLe_of_same_outer_le
                 unfold consTailBar8Pl; split_ifs <;> omega
       rcases if_eq_some_elim hcls with ⟨hqRi, hcls⟩ | ⟨_, hcls⟩
@@ -1500,13 +1534,13 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                     have hz := evalPure_sound (atoms := []) (env := accessValEnv cuts L cid t 0 [(1, m), (0, k)]) (M₀ := M₀)
                       (fun _ h => by cases h) rfl rfl hev
                     rw [hz] at ha; cases ha; omega
-                refine BufRole.qR k hk heng.1.1.1.2 hB ?_ ?_
-                · refine ⟨_, _, _, ev_cons_head_qFullW hT htLo htHi hk, start_of_ev _ rfl rfl ?_⟩
+                refine BufRole.qR k hk htLo htHi heng.1.1.1.2 hB ?_ ?_
+                · refine ⟨_, _, ev_cons_head_qFullW hT htLo htHi hk, start_of_ev _ rfl rfl ?_⟩
                   rw [hsp, hpl.1.1.1, hpl.1.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
                   apply progPosLt_of_same_outer_lt (k := k) rfl rfl
                   have ⟨h1, h2⟩ := groupIdxOfTid_cons htLo htHi
                   unfold TaggedHb.l1Place; generalize groupIdxOfTid t = g at h1 h2 ⊢; interval_cases g <;> simp <;> omega
-                · refine ⟨_, _, ev_cons_tail_bar8C hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hqRi.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
+                · refine ⟨_, _, rfl, ev_cons_tail_bar8C hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hqRi.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
                   rw [hqRi.2, ← hgiEq, l0Place_eq, l1Place_eq]
                   left; apply progPosLt_of_same_outer_lt (k := k) rfl rfl
                   have ⟨h1, h2⟩ := groupIdxOfTid_cons htLo htHi
@@ -1553,7 +1587,10 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                   rw [hz] at ha; cases ha; rw [hs1, hkR]; omega
               refine BufRole.kR (k * P.N) hbLt heng.1.1.1.2 hB ?_ ?_
               · have eW := ev_cons_head_kFullW hT htLo htHi hk
-                refine ⟨_, _, _, _, eW.ev, eW, start_of_ev eW rfl rfl ?_, Or.inl rfl⟩
+                have hidx : idxConsKFullW (groupIdxOfTid t) P.N (k * P.N) = idxHead (groupIdxOfTid t) P.N k 1 := by
+                  simp [idxConsKFullW, Nat.mul_mod_left, Nat.mul_div_cancel k hNpos]
+                rw [← hidx] at eW
+                refine ⟨t, _, _, eW.ev, htLo, htHi, fun _ => Nat.mul_mod_left k P.N, eW, start_of_ev eW rfl rfl ?_, Or.inl rfl⟩
                 rw [hsp, hpl.1.1, ← hgiEq, l0Place_eq]; exact progPosLt_of_same_outer_lt rfl rfl (by omega)
               · by_cases hwg1 : t < 256
                 · have hwgId : consWgId (groupIdxOfTid t) = 1 := by
@@ -1561,12 +1598,12 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                   have e0 := ev_cons_head_wgWait hT htLo htHi hk
                   have eL := ev_cons_head_wgWait hT (t := 128) (by omega) (by omega) hk
                   have eC := ev_t128_head_kEmptyC hT hk
-                  have eL' : EvInfo L cid M₀ cuts 128 (preLen 3 + k * tileLen 3 P.N + 3) ⟨128, [27, 14], [(0, k)], false⟩ (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N))) 0) 0 := by
+                  have eL' : EvInfo L cid M₀ cuts 128 (preLen 3 + k * tileLen 3 P.N + 3) ⟨128, [27, 14], [(0, k)], false, true⟩ (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N))) 0) 0 := by
                     rw [hwgId]; simpa [groupIdxOfTid, consWgId, TaggedHb.l0Place] using eL
                   have hDone : dSum.EvAtOrAfterDone L cid M₀ cuts a t [(0, k)] eL'.ev :=
                     done_of_wgmma e0 eL' heng.1.1.2 (by rw [hkRh.1.1.2]; simp) heng.2 (by omega) rfl rfl
                       (by rw [hkRh.1.1.2, ← hgiEq, l0Place_eq]) rfl (by unfold Fwd2D.oWg; omega) rfl
-                  exact ⟨128, _, _, eL'.ev, eC, hDone, evInfo_prog_lt eL' eC (show preLen 3 + k * tileLen 3 P.N + 3 < preLen 3 + k * tileLen 3 P.N + 4 by omega)⟩
+                  exact ⟨128, _, _, eL'.ev, rfl, eC, hDone, evInfo_prog_lt eL' eC (show preLen 3 + k * tileLen 3 P.N + 3 < preLen 3 + k * tileLen 3 P.N + 4 by omega)⟩
                 · have hwg2 : 256 ≤ t := by omega
                   have hwgId : consWgId (groupIdxOfTid t) = 2 := by
                     have ⟨h1, h2⟩ := groupIdxOfTid_wg2 hwg2 htHi
@@ -1574,12 +1611,12 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                   have e0 := ev_cons_head_wgWait hT htLo htHi hk
                   have eL := ev_cons_head_wgWait hT (t := 256) (by omega) (by omega) hk
                   have eC := ev_t256_head_kEmptyC hT hk
-                  have eL' : EvInfo L cid M₀ cuts 256 (preLen 5 + k * tileLen 5 P.N + 3) ⟨256, [26, 14], [(0, k)], false⟩ (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N))) 0) 0 := by
+                  have eL' : EvInfo L cid M₀ cuts 256 (preLen 5 + k * tileLen 5 P.N + 3) ⟨256, [26, 14], [(0, k)], false, true⟩ (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N))) 0) 0 := by
                     rw [hwgId]; simpa [groupIdxOfTid, consWgId, TaggedHb.l0Place] using eL
                   have hDone : dSum.EvAtOrAfterDone L cid M₀ cuts a t [(0, k)] eL'.ev :=
                     done_of_wgmma e0 eL' heng.1.1.2 (by rw [hkRh.1.1.2]; simp) heng.2 (by omega) rfl rfl
                       (by rw [hkRh.1.1.2, ← hgiEq, l0Place_eq]) rfl (by unfold Fwd2D.oWg; omega) rfl
-                  exact ⟨256, _, _, eL'.ev, eC, hDone, evInfo_prog_lt eL' eC (show preLen 5 + k * tileLen 5 P.N + 3 < preLen 5 + k * tileLen 5 P.N + 4 by omega)⟩
+                  exact ⟨256, _, _, eL'.ev, rfl, eC, hDone, evInfo_prog_lt eL' eC (show preLen 5 + k * tileLen 5 P.N + 3 < preLen 5 + k * tileLen 5 P.N + 4 by omega)⟩
       rcases if_eq_some_elim hcls with ⟨hkRi, hcls⟩ | ⟨_, hcls⟩
       · -- kReadInner
         simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq, beq_iff_eq] at heng hkR hkRi
@@ -1622,11 +1659,20 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                       (fun q hq => by simp at hq; subst hq; simpa [hs1] using hst) rfl rfl (by rw [evalPure_noTid_eq (t₂ := 0) hnt]; exact hkRi.2)
                     rw [hz] at ha; cases ha; rw [hs1, hkR]; omega
                 refine BufRole.kR (k * P.N + m + 1) hbLt heng.1.1.1.2 hB ?_ ?_
-                · by_cases hwg1 : t < 256
+                · have hbm : (k * P.N + m + 1) % P.N = m + 1 := by
+                    have : k * P.N + m + 1 = (m + 1) + k * P.N := by omega
+                    rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
+                  have hbk : (k * P.N + m + 1) / P.N = k := by
+                    have : k * P.N + m + 1 = (m + 1) + k * P.N := by omega
+                    rw [this, Nat.add_mul_div_right _ _ hNpos, Nat.div_eq_of_lt (by omega), Nat.zero_add]
+                  by_cases hwg1 : t < 256
                   · have hgi4 : a.group ≤ 4 := by have := groupIdxOfTid_wg1 htLo hwg1; omega
                     have hp2Ge : 3 ≤ p2 := by have := hpl.1.2; simp [hgi4] at this; exact this
                     have eW := ev_wg1_inner_kFullW hT htLo hwg1 hk hm
-                    refine ⟨_, _, _, _, eW.ev, eW, start_of_ev eW rfl rfl ?_, Or.inl rfl⟩
+                    have hidx : idxConsKFullW (groupIdxOfTid t) P.N (k * P.N + m + 1) = idxInner (groupIdxOfTid t) P.N k m 0 := by
+                      simp [idxConsKFullW, hbm, hbk]
+                    rw [← hidx] at eW
+                    refine ⟨t, _, _, eW.ev, htLo, htHi, by omega, eW, start_of_ev eW rfl rfl ?_, Or.inl rfl⟩
                     rw [hsp, hpl.1.1.1, hpl.1.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
                     have hl0 : TaggedHb.l0Place (groupIdxOfTid t) = 27 := by
                       have := groupIdxOfTid_wg1 htLo hwg1; rcases this with h | h <;> simp [TaggedHb.l0Place, h]
@@ -1637,6 +1683,8 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                     have eW1 := ev_wg1_inner_kFullW hT (t := 128) (by omega) (by omega) hk hm
                     have eC10 := ev_t128_inner_bar10C hT hk hm
                     have eW10 := ev_wg2_inner_bar10W hT hwg2 htHi hk hm
+                    have hidx : idxConsKFullW (groupIdxOfTid 128) P.N (k * P.N + m + 1) = idxInner (groupIdxOfTid 128) P.N k m 0 := by
+                      simp [idxConsKFullW, hbm, hbk]
                     have hSt : dSum.EvAtOrBeforeStart L cid M₀ cuts a t [(1, m), (0, k)] eW10.ev := by
                       apply start_of_ev eW10 rfl rfl
                       rw [hsp, hpl.1.1.1, hpl.1.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
@@ -1644,21 +1692,22 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                         have ⟨h1, h2⟩ := groupIdxOfTid_wg2 hwg2 htHi
                         unfold TaggedHb.l0Place; generalize groupIdxOfTid t = g at h1 h2 ⊢; interval_cases g <;> rfl
                       rw [hl0]; exact progPosLt_of_same_inner_lt (by omega)
-                    have hBef := (evInfo_prog_lt eW1 eC10 (by unfold groupIdxOfTid; simp)).trans
-                      (evInfo_hop hE hN hG1 eC10 eW10 (Or.inr rfl) (by omega))
-                    exact ⟨128, _, _, _, eW10.ev, eW1, hSt, Or.inr hBef⟩
+                    rw [← hidx] at eW1
+                    have hBef := (evInfo_prog_lt eW1 eC10 (by rw [hidx]; unfold groupIdxOfTid; simp)).trans
+                      (evInfo_hop_eq eC10 eW10 rfl htHi (Or.inr rfl) rfl)
+                    exact ⟨128, _, _, eW10.ev, by omega, by omega, by omega, eW1, hSt, Or.inr hBef⟩
                 · by_cases hwg1 : t < 256
                   · have hwgId : consWgId (groupIdxOfTid t) = 1 := by
                       have := groupIdxOfTid_wg1 htLo hwg1; rcases this with h | h <;> simp [consWgId, h]
                     have e0 := ev_cons_inner_wg1Wait hT htLo htHi hk hm
                     have eL := ev_cons_inner_wg1Wait hT (t := 128) (by omega) (by omega) hk hm
                     have eC := ev_t128_inner_kEmptyC hT hk hm
-                    have eL' : EvInfo L cid M₀ cuts 128 (preLen 3 + k * tileLen 3 P.N + headLen 3 + m * innerLen 3 + 7) ⟨128, [27, 22, 32], [(1, m), (0, k)], false⟩ (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N + m) + 1)) 0) 0 := by
+                    have eL' : EvInfo L cid M₀ cuts 128 (preLen 3 + k * tileLen 3 P.N + headLen 3 + m * innerLen 3 + 7) ⟨128, [27, 22, 32], [(1, m), (0, k)], false, true⟩ (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N + m) + 1)) 0) 0 := by
                       rw [hwgId]; simpa [groupIdxOfTid, consWgId, TaggedHb.l0Place, TaggedHb.l1Place, TaggedHb.consInnerWg1Pl, consInnerWg1Idx] using eL
                     have hDone : dSum.EvAtOrAfterDone L cid M₀ cuts a t [(1, m), (0, k)] eL'.ev :=
                       done_of_wgmma e0 eL' heng.1.1.2 (by rw [hkRi.1.1.2]; simp) heng.2 (by omega) rfl rfl
                         (by rw [hkRi.1.1.2, ← hgiEq, l0Place_eq, l1Place_eq, consInnerWg1Pl_eq]) rfl (by unfold Fwd2D.oWg; omega) rfl
-                    exact ⟨128, _, _, eL'.ev, eC, hDone, evInfo_prog_lt eL' eC (show preLen 3 + k * tileLen 3 P.N + headLen 3 + m * innerLen 3 + 7 < preLen 3 + k * tileLen 3 P.N + headLen 3 + m * innerLen 3 + 8 by omega)⟩
+                    exact ⟨128, _, _, eL'.ev, rfl, eC, hDone, evInfo_prog_lt eL' eC (show preLen 3 + k * tileLen 3 P.N + headLen 3 + m * innerLen 3 + 7 < preLen 3 + k * tileLen 3 P.N + headLen 3 + m * innerLen 3 + 8 by omega)⟩
                   · have hwg2 : 256 ≤ t := by omega
                     have hwgId : consWgId (groupIdxOfTid t) = 2 := by
                       have ⟨h1, h2⟩ := groupIdxOfTid_wg2 hwg2 htHi
@@ -1666,12 +1715,12 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                     have e0 := ev_cons_inner_wg1Wait hT htLo htHi hk hm
                     have eL := ev_cons_inner_wg1Wait hT (t := 256) (by omega) (by omega) hk hm
                     have eC := ev_t256_inner_kEmptyC hT hk hm
-                    have eL' : EvInfo L cid M₀ cuts 256 (preLen 5 + k * tileLen 5 P.N + headLen 5 + m * innerLen 5 + 5) ⟨256, [26, 22, 28], [(1, m), (0, k)], false⟩ (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N + m) + 1)) 0) 0 := by
+                    have eL' : EvInfo L cid M₀ cuts 256 (preLen 5 + k * tileLen 5 P.N + headLen 5 + m * innerLen 5 + 5) ⟨256, [26, 22, 28], [(1, m), (0, k)], false, true⟩ (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N + m) + 1)) 0) 0 := by
                       rw [hwgId]; simpa [groupIdxOfTid, consWgId, TaggedHb.l0Place, TaggedHb.l1Place, TaggedHb.consInnerWg1Pl, consInnerWg1Idx] using eL
                     have hDone : dSum.EvAtOrAfterDone L cid M₀ cuts a t [(1, m), (0, k)] eL'.ev :=
                       done_of_wgmma e0 eL' heng.1.1.2 (by rw [hkRi.1.1.2]; simp) heng.2 (by omega) rfl rfl
                         (by rw [hkRi.1.1.2, ← hgiEq, l0Place_eq, l1Place_eq, consInnerWg1Pl_eq]) rfl (by unfold Fwd2D.oWg; omega) rfl
-                    exact ⟨256, _, _, eL'.ev, eC, hDone, evInfo_prog_lt eL' eC (show preLen 5 + k * tileLen 5 P.N + headLen 5 + m * innerLen 5 + 5 < preLen 5 + k * tileLen 5 P.N + headLen 5 + m * innerLen 5 + 6 by omega)⟩
+                    exact ⟨256, _, _, eL'.ev, rfl, eC, hDone, evInfo_prog_lt eL' eC (show preLen 5 + k * tileLen 5 P.N + headLen 5 + m * innerLen 5 + 5 < preLen 5 + k * tileLen 5 P.N + headLen 5 + m * innerLen 5 + 6 by omega)⟩
       cases hcls
     rcases if_eq_some_elim hcls with ⟨hvtR, hcls⟩ | ⟨_, hcls⟩
     · rcases if_eq_some_elim hcls with ⟨hvtRi, hcls⟩ | ⟨_, hcls⟩
@@ -1727,11 +1776,17 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                           (fun q hq => by simp at hq; subst hq; simpa [hs1] using hst) rfl rfl (by rw [evalPure_noTid_eq (t₂ := 0) hnt]; exact he1)
                         rw [hz] at ha; cases ha; rw [hs1, hvtR]; omega
                 refine BufRole.vtR k (k * P.N + m) hk hbLt hbk heng.1.1.1.2 hB ?_ ?_ ?_
-                · by_cases hwg1 : t < 256
+                · have hbm : (k * P.N + m) % P.N = m := by
+                    have : k * P.N + m = m + k * P.N := by omega
+                    rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
+                  by_cases hwg1 : t < 256
                   · have hgi4 : a.group ≤ 4 := by have := groupIdxOfTid_wg1 htLo hwg1; omega
                     have hp2Ge : 15 ≤ p2 := by have := hpl.1.2; simp [hgi4] at this; exact this
                     have eW := ev_wg1_inner_vtFullW hT htLo hwg1 hk hm
-                    refine ⟨_, _, _, _, eW.ev, eW, start_of_ev eW rfl rfl ?_, Or.inl rfl⟩
+                    have hidx : idxConsVtFullW (groupIdxOfTid t) P.N (k * P.N + m) = idxInner (groupIdxOfTid t) P.N k m 4 := by
+                      simp [idxConsVtFullW, hbm, ← hbk, hm]
+                    rw [← hidx] at eW
+                    refine ⟨t, _, _, eW.ev, htLo, htHi, by omega, eW, start_of_ev eW rfl rfl ?_, Or.inl rfl⟩
                     rw [hsp, hpl.1.1.1, hpl.1.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
                     have hl0 : TaggedHb.l0Place (groupIdxOfTid t) = 27 := by
                       have := groupIdxOfTid_wg1 htLo hwg1; rcases this with h | h <;> simp [TaggedHb.l0Place, h]
@@ -1742,6 +1797,8 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                     have eW1 := ev_wg1_inner_vtFullW hT (t := 128) (by omega) (by omega) hk hm
                     have eC10 := ev_t128_inner_bar10C hT hk hm
                     have eW10 := ev_wg2_inner_bar10W hT hwg2 htHi hk hm
+                    have hidx : idxConsVtFullW (groupIdxOfTid 128) P.N (k * P.N + m) = idxInner (groupIdxOfTid 128) P.N k m 4 := by
+                      simp [idxConsVtFullW, hbm, ← hbk, hm]
                     have hSt : dSum.EvAtOrBeforeStart L cid M₀ cuts a t [(1, m), (0, k)] eW10.ev := by
                       apply start_of_ev eW10 rfl rfl
                       rw [hsp, hpl.1.1.1, hpl.1.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
@@ -1749,15 +1806,16 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                         have ⟨h1, h2⟩ := groupIdxOfTid_wg2 hwg2 htHi
                         unfold TaggedHb.l0Place; generalize groupIdxOfTid t = g at h1 h2 ⊢; interval_cases g <;> rfl
                       rw [hl0]; exact progPosLt_of_same_inner_lt (by omega)
-                    have hBef := (evInfo_prog_lt eW1 eC10 (by unfold groupIdxOfTid; simp)).trans
-                      (evInfo_hop hE hN hG1 eC10 eW10 (Or.inr rfl) (by omega))
-                    exact ⟨128, _, _, _, eW10.ev, eW1, hSt, Or.inr hBef⟩
-                · refine ⟨_, _, ev_cons_inner_vtEmptyC hT htLo htHi hk hm, done_of_eng _ heng.1.1.2 (by rw [hvtRi.1.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
+                    rw [← hidx] at eW1
+                    have hBef := (evInfo_prog_lt eW1 eC10 (by rw [hidx]; unfold groupIdxOfTid; simp)).trans
+                      (evInfo_hop_eq eC10 eW10 rfl htHi (Or.inr rfl) rfl)
+                    exact ⟨128, _, _, eW10.ev, by omega, by omega, by omega, eW1, hSt, Or.inr hBef⟩
+                · refine ⟨_, _, rfl, ev_cons_inner_vtEmptyC hT htLo htHi hk hm, done_of_eng _ heng.1.1.2 (by rw [hvtRi.1.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
                   rw [hvtRi.1.2, ← hgiEq, l0Place_eq, l1Place_eq, consInnerWg1Pl_eq]
                   apply progPosLe_of_same_inner_le
                   have ⟨h1, h2⟩ := groupIdxOfTid_cons htLo htHi
                   unfold TaggedHb.consInnerWg1Pl consInnerVtEmptyPl; generalize groupIdxOfTid t = g at h1 h2 ⊢; interval_cases g <;> simp <;> omega
-                · refine ⟨_, _, ev_cons_tail_bar1C_2k hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hvtRi.1.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
+                · refine ⟨_, _, rfl, ev_cons_tail_bar1C_2k hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hvtRi.1.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
                   rw [hvtRi.1.2, ← hgiEq, l0Place_eq, l1Place_eq]
                   left; apply progPosLt_of_same_outer_lt (k := k) rfl rfl
                   have ⟨h1, h2⟩ := groupIdxOfTid_cons htLo htHi
@@ -1812,15 +1870,21 @@ private theorem decodeOcc {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
                         (fun q hq => by simp at hq; subst hq; simpa [hs1] using hst) rfl rfl (by rw [evalPure_noTid_eq (t₂ := 0) hnt]; exact he1)
                       rw [hz] at ha; cases ha; rw [hs1, hvtR]; omega
               refine BufRole.vtR k (k * P.N + (P.N - 1)) hk hbLt hbk heng.1.1.1.2 hB ?_ ?_ ?_
-              · have eW := ev_cons_tail_vtFullW hT htLo htHi hk
-                refine ⟨_, _, _, _, eW.ev, eW, start_of_ev eW rfl rfl ?_, Or.inl rfl⟩
+              · have hbm : (k * P.N + (P.N - 1)) % P.N = P.N - 1 := by
+                  have : k * P.N + (P.N - 1) = (P.N - 1) + k * P.N := by omega
+                  rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (by omega)]
+                have eW := ev_cons_tail_vtFullW hT htLo htHi hk
+                have hidx : idxConsVtFullW (groupIdxOfTid t) P.N (k * P.N + (P.N - 1)) = idxTail (groupIdxOfTid t) P.N k 1 := by
+                  simp [idxConsVtFullW, hbm, ← hbk]
+                rw [← hidx] at eW
+                refine ⟨t, _, _, eW.ev, htLo, htHi, fun _ => hbm, eW, start_of_ev eW rfl rfl ?_, Or.inl rfl⟩
                 rw [hsp, hpl.1.1, ← hgiEq, l0Place_eq]; apply progPosLt_of_same_outer_lt rfl rfl
                 have hp1Lo := hpl.1.2; rw [← hgiEq] at hp1Lo
                 unfold consTailVtFullPl; split_ifs at hp1Lo ⊢ <;> omega
-              · refine ⟨_, _, ev_cons_tail_vtEmptyC hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hvtRt.1.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
+              · refine ⟨_, _, rfl, ev_cons_tail_vtEmptyC hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hvtRt.1.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
                 rw [hvtRt.1.2, ← hgiEq, l0Place_eq]; apply progPosLe_of_same_outer_le
                 unfold consTailVtEmptyPl; split_ifs <;> omega
-              · refine ⟨_, _, ev_cons_tail_bar1C_2k hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hvtRt.1.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
+              · refine ⟨_, _, rfl, ev_cons_tail_bar1C_2k hT htLo htHi hk, done_of_eng _ heng.1.1.2 (by rw [hvtRt.1.2]; simp) heng.2 (by omega) rfl rfl ?_⟩
                 rw [hvtRt.1.2, ← hgiEq, l0Place_eq]; apply progPosLe_of_same_outer_le
                 unfold consTailBar1WPl; split_ifs <;> omega
       cases hcls
@@ -1907,25 +1971,24 @@ private theorem disjoint_of_bounds {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ
 -- Directed ordered helpers for asymmetric pairs
 private theorem ord_vW_vR {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (hT : TaggedEq P L cid M₀ cuts)
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     {a₁ a₂ : SharedAccessSummary} {t₁ p₁ t₂ p₂ b₁ b₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
     (hb₁pos : 1 ≤ a₁.bytes) (hb₂pos : 1 ≤ a₂.bytes)
-    (hb₁ : b₁ < P.T * P.N) (hb₂ : b₂ < P.T * P.N)
+    (hb₁ : b₁ < P.T * P.N) (hb₂ : b₂ < P.T * P.N) (ht₂ : t₂ < 128)
     (hB₁ : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some addr →
       58368 + 28672 * ((b₁ % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a₁.bytes : ℤ) ≤ 87040 + 28672 * ((b₁ % 2 : Nat) : ℤ))
     (hB₂ : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ a₂.addr = some addr →
       58368 + 28672 * ((b₂ % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a₂.bytes : ℤ) ≤ 87040 + 28672 * ((b₂ % 2 : Nat) : ℤ))
-    (hDone₁ : ∃ tid idx tag, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oVFull (b₁ % 2)) 28672) ((b₁ / 2 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStart₁ : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts 0 idx tag (.waitParity (Fwd2D.oVEmpty (b₁ % 2)) pr) (((b₁ / 2 : Nat) : ℤ) - 1),
+    (hDone₁ : ∃ tid idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oVFull (b₁ % 2)) 28672) ((b₁ / 2 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
+    (hStart₁ : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts 0 (idxT0VEmptyW P.N b₁) tag (.waitParity (Fwd2D.oVEmpty (b₁ % 2)) pr) (((b₁ / 2 : Nat) : ℤ) - 1),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStart₂ : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.waitParity (Fwd2D.oVFull (b₂ % 2)) pr) ((b₂ / 2 : Nat) : ℤ),
+    (hStart₂ : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t₂ (idxWg0VFullW (groupIdxOfTid t₂) P.N b₂) tag (.waitParity (Fwd2D.oVFull (b₂ % 2)) pr) ((b₂ / 2 : Nat) : ℤ),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ it₂ e.ev)
-    (hDone₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib Fwd2D.oBar2 1) (b₂ : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
-    summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ ∨
+    (hDone₂ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib Fwd2D.oBar2 1) (b₂ : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ ∨
     ∀ addr₁ addr₂,
       evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some addr₁ →
       evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ a₂.addr = some addr₂ →
@@ -1936,50 +1999,55 @@ private theorem ord_vW_vR {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : 
   · left
     by_cases hle : b₁ ≤ b₂
     · left
-      obtain ⟨_, _, _, eC, hD⟩ := hDone₁; obtain ⟨_, _, _, eW, hS⟩ := hStart₂
-      exact syncBefore_of_ev hD hS (evInfo_hop_parity hE hN hG1 eC eW (by rw [hpar]) (by omega))
+      obtain ⟨_, _, _, hrel, eC, hD⟩ := hDone₁; obtain ⟨_, _, eW, hS⟩ := hStart₂
+      exact syncBefore_of_ev hD hS (hop_vFull_le hT ht₂ hb₁ hle eC hrel eW)
     · right
-      obtain ⟨_, _, eC, hD⟩ := hDone₂; obtain ⟨_, _, _, eW, hS⟩ := hStart₁
+      obtain ⟨_, _, hrel, eC, hD⟩ := hDone₂; obtain ⟨_, _, eW, hS⟩ := hStart₁
       have ⟨hk₂, hm₂, hbm₂⟩ := batch_decomp P.hN_pos hb₂
       by_cases hlt : b₂ % P.N < P.N - 1
       · have eBW := ev_t0_inner_bar2W hT hk₂ hlt
         have eVC := ev_t0_inner_vEmptyC hT hk₂ hlt
-        have hb1 := evInfo_hop hE hN hG1 eC eBW (Or.inr rfl) (by rw [hbm₂])
+        rw [hbm₂] at eBW eVC
+        have hb1 := evInfo_hop_eq eC eBW hrel (by omega) (Or.inr rfl) rfl
         have hb2 := evInfo_prog_lt eBW eVC (by simp only [Nat.add_lt_add_iff_left]; omega)
-        have hb3 := evInfo_hop_parity hE hN hG1 eVC eW (by rw [hbm₂, hpar]) (by rw [hbm₂]; omega)
+        have hb3 := hop_vEmpty_le hT hb₂ hb₁ (by omega) hpar.symm eVC rfl eW
         exact syncBefore_of_ev hD hS ((hb1.trans hb2).trans hb3)
       · have hmeq : b₂ % P.N = P.N - 1 := by omega
+        have hbm2' : b₂ / P.N * P.N + (P.N - 1) = b₂ := by omega
         have eBW := ev_t0_tail_bar2W hT hk₂
         have eVC := ev_t0_tail_vEmptyC hT hk₂
-        have hb1 := evInfo_hop hE hN hG1 eC eBW (Or.inr rfl) (by rw [← hmeq, hbm₂])
+        rw [hbm2'] at eBW eVC
+        have hb1 := evInfo_hop_eq eC eBW hrel (by omega) (Or.inr rfl) rfl
         have hb2 := evInfo_prog_lt eBW eVC (by simp only [Nat.add_lt_add_iff_left]; omega)
-        have hb3 := evInfo_hop_parity hE hN hG1 eVC eW (by rw [← hmeq, hbm₂, hpar]) (by rw [← hmeq, hbm₂]; omega)
+        have hb3 := hop_vEmpty_le hT hb₂ hb₁ (by omega) hpar.symm eVC rfl eW
         exact syncBefore_of_ev hD hS ((hb1.trans hb2).trans hb3)
   · right
     have : b₁ % 2 < 2 := Nat.mod_lt _ (by omega); have : b₂ % 2 < 2 := Nat.mod_lt _ (by omega)
     exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
 
-private theorem ord_kW_kR {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
+private theorem ord_kW_kR {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
+    (hT : TaggedEq P L cid M₀ cuts)
     {a₁ a₂ : SharedAccessSummary} {t₁ p₁ t₂ p₂ b₁ b₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
     (hb₁pos : 1 ≤ a₁.bytes) (hb₂pos : 1 ≤ a₂.bytes)
+    (hb₁ : b₁ < P.T * P.N) (hb₂ : b₂ < P.T * P.N)
     (hB₁ : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some addr →
       132096 + 28672 * ((b₁ % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a₁.bytes : ℤ) ≤ 160768 + 28672 * ((b₁ % 2 : Nat) : ℤ))
     (hB₂ : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ a₂.addr = some addr →
       132096 + 28672 * ((b₂ % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a₂.bytes : ℤ) ≤ 160768 + 28672 * ((b₂ % 2 : Nat) : ℤ))
-    (hDone₁ : ∃ tid idx tag, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oKFull (b₁ % 2)) 28672) ((b₁ / 2 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStart₁ : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts 0 idx tag (.waitParity (Fwd2D.oKEmpty (b₁ % 2)) pr) (((b₁ / 2 : Nat) : ℤ) - 1),
+    (hDone₁ : ∃ tid idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oKFull (b₁ % 2)) 28672) ((b₁ / 2 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
+    (hStart₁ : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts 0 (idxT0KEmptyW P.N b₁) tag (.waitParity (Fwd2D.oKEmpty (b₁ % 2)) pr) (((b₁ / 2 : Nat) : ℤ) - 1),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStart₂ : ∃ tid idx tag pr w, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.waitParity (Fwd2D.oKFull (b₂ % 2)) pr) ((b₂ / 2 : Nat) : ℤ),
-      dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ it₂ w ∧
-      (e.ev = w ∨ (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) e.ev w))
-    (hDone₂ : ∃ tid idx tag c, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oKEmpty (b₂ % 2)) 1) ((b₂ / 2 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ c ∧
-      (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) c e.ev) :
-    summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ ∨
+    (hStart₂ : ∃ tid tag pr w, 128 ≤ tid ∧ tid < 384 ∧ (256 ≤ tid → b₂ % P.N = 0) ∧
+      ∃ e : EvInfo L cid M₀ cuts tid (idxConsKFullW (groupIdxOfTid tid) P.N b₂) tag (.waitParity (Fwd2D.oKFull (b₂ % 2)) pr) ((b₂ / 2 : Nat) : ℤ),
+        dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ it₂ w ∧
+        (e.ev = w ∨ MemBefore L cid M₀ cuts e.ev w))
+    (hDone₂ : ∃ tid idx tag c, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib (Fwd2D.oKEmpty (b₂ % 2)) 1) ((b₂ / 2 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ c ∧
+        MemBefore L cid M₀ cuts c e.ev) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ ∨
     ∀ addr₁ addr₂,
       evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some addr₁ →
       evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ a₂.addr = some addr₂ →
@@ -1990,60 +2058,63 @@ private theorem ord_kW_kR {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts :
   · left
     by_cases hle : b₁ ≤ b₂
     · left
-      obtain ⟨_, _, _, eC, hD⟩ := hDone₁; obtain ⟨_, _, _, _, w, eW, hS, hW⟩ := hStart₂
-      have hb1 := evInfo_hop_parity hE hN hG1 eC eW (by rw [hpar]) (by omega)
+      obtain ⟨_, _, _, hrel, eC, hD⟩ := hDone₁; obtain ⟨_, _, _, w, htLo, htHi, hwg2, eW, hS, hW⟩ := hStart₂
+      have hb1 := hop_kFull_le hT htLo htHi hwg2 hb₁ hle eC hrel eW
       rcases hW with rfl | hb2
       · exact syncBefore_of_ev hD hS hb1
       · exact syncBefore_of_ev hD hS (hb1.trans hb2)
     · right
-      obtain ⟨_, _, _, c, eC, hD, hC⟩ := hDone₂; obtain ⟨_, _, _, eW, hS⟩ := hStart₁
-      exact syncBefore_of_ev hD hS (hC.trans (evInfo_hop_parity hE hN hG1 eC eW (by rw [hpar]) (by omega)))
+      obtain ⟨_, _, _, c, hrel, eC, hD, hC⟩ := hDone₂; obtain ⟨_, _, eW, hS⟩ := hStart₁
+      exact syncBefore_of_ev hD hS (hC.trans (hop_kEmpty_le hT hb₂ hb₁ (by omega) hpar.symm eC hrel eW))
   · right
     have : b₁ % 2 < 2 := Nat.mod_lt _ (by omega); have : b₂ % 2 < 2 := Nat.mod_lt _ (by omega)
     exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
 
-private theorem ord_qW_qR {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
+private theorem ord_qW_qR {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
+    (hT : TaggedEq P L cid M₀ cuts)
     {a₁ a₂ : SharedAccessSummary} {t₁ t₂ k₁ k₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
-    (hDone₁ : ∃ tid idx tag, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib Fwd2D.oQFull 16384) (k₁ : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStart₁ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts 0 idx tag (.waitRound Fwd2D.oBar8) (k₁ : ℤ),
+    (hk₁ : k₁ < P.T) (ht₂Lo : 128 ≤ t₂) (ht₂Hi : t₂ < 384)
+    (hDone₁ : ∃ tid idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts tid idx tag (.contrib Fwd2D.oQFull 16384) (k₁ : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
+    (hStart₁ : ∃ tag, ∃ e : EvInfo L cid M₀ cuts 0 (idxHead 0 P.N k₁ 7) tag (.waitRound Fwd2D.oBar8) (k₁ : ℤ),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStart₂ : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.waitParity Fwd2D.oQFull pr) (k₂ : ℤ),
+    (hStart₂ : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t₂ (idxHead (groupIdxOfTid t₂) P.N k₂ 0) tag (.waitParity Fwd2D.oQFull pr) (k₂ : ℤ),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ it₂ e.ev)
-    (hDone₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib Fwd2D.oBar8 1) ((k₂ + 1 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
-    summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ := by
+    (hDone₂ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib Fwd2D.oBar8 1) ((k₂ + 1 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ := by
   by_cases hle : k₁ ≤ k₂
   · left
-    obtain ⟨_, _, _, eC, hD⟩ := hDone₁; obtain ⟨_, _, _, eW, hS⟩ := hStart₂
-    exact syncBefore_of_ev hD hS (evInfo_hop hE hN hG1 eC eW (Or.inl ⟨_, rfl⟩) (by omega))
+    obtain ⟨_, _, _, hrel, eC, hD⟩ := hDone₁; obtain ⟨_, _, eW, hS⟩ := hStart₂
+    exact syncBefore_of_ev hD hS (hop_qFull_le hT ht₂Lo ht₂Hi hk₁ hle eC hrel eW)
   · right
-    obtain ⟨_, _, eC, hD⟩ := hDone₂; obtain ⟨_, _, eW, hS⟩ := hStart₁
-    exact syncBefore_of_ev hD hS (evInfo_hop hE hN hG1 eC eW (Or.inr rfl) (by omega))
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDone₂; obtain ⟨_, eW, hS⟩ := hStart₁
+    exact syncBefore_of_ev hD hS (hop_bar8_le hT hk₁ (by omega) eC hrel eW)
 
-private theorem ord_vtW_vtR {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
+private theorem ord_vtW_vtR {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
+    (hT : TaggedEq P L cid M₀ cuts)
     {a₁ a₂ : SharedAccessSummary} {t₁ p₁ t₂ p₂ b₁ b₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
+    (hb₁ : b₁ < P.T * P.N) (hb₂ : b₂ < P.T * P.N) (ht₁ : t₁ < 128)
     (hbytes₁ : a₁.bytes = 2) (hb₂pos : 1 ≤ a₂.bytes)
     (hB₁ : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some addr →
       1024 + 28672 * ((b₁ % 2 : Nat) : ℤ) ≤ addr ∧ addr + 2 ≤ 29696 + 28672 * ((b₁ % 2 : Nat) : ℤ))
     (hB₂ : ∀ addr, evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ a₂.addr = some addr →
       1024 + 28672 * ((b₂ % 2 : Nat) : ℤ) ≤ addr ∧ addr + (a₂.bytes : ℤ) ≤ 29696 + 28672 * ((b₂ % 2 : Nat) : ℤ))
-    (hStartVtEmpty₁ : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.waitParity (Fwd2D.oVtEmpty (b₁ % 2)) pr) (((b₁ / 2 : Nat) : ℤ) - 1),
+    (hStartVtEmpty₁ : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t₁ (idxWg0VtEmptyW (groupIdxOfTid t₁) P.N b₁) tag (.waitParity (Fwd2D.oVtEmpty (b₁ % 2)) pr) (((b₁ / 2 : Nat) : ℤ) - 1),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hDoneVtFull₁ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib (Fwd2D.oVtFull (b₁ % 2)) 1) ((b₁ / 2 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStartVtFull₂ : ∃ tid idx tag pr w, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.waitParity (Fwd2D.oVtFull (b₂ % 2)) pr) ((b₂ / 2 : Nat) : ℤ),
-      dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ it₂ w ∧
-      (e.ev = w ∨ (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) e.ev w))
-    (hDoneVtEmpty₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib (Fwd2D.oVtEmpty (b₂ % 2)) 1) ((b₂ / 2 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
-    summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ ∨
+    (hDoneVtFull₁ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib (Fwd2D.oVtFull (b₁ % 2)) 1) ((b₁ / 2 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
+    (hStartVtFull₂ : ∃ tid tag pr w, 128 ≤ tid ∧ tid < 384 ∧ (256 ≤ tid → b₂ % P.N = P.N - 1) ∧
+      ∃ e : EvInfo L cid M₀ cuts tid (idxConsVtFullW (groupIdxOfTid tid) P.N b₂) tag (.waitParity (Fwd2D.oVtFull (b₂ % 2)) pr) ((b₂ / 2 : Nat) : ℤ),
+        dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ it₂ w ∧
+        (e.ev = w ∨ MemBefore L cid M₀ cuts e.ev w))
+    (hDoneVtEmpty₂ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib (Fwd2D.oVtEmpty (b₂ % 2)) 1) ((b₂ / 2 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ ∨
     ∀ addr₁ addr₂,
       evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some addr₁ →
       evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ a₂.addr = some addr₂ →
@@ -2054,126 +2125,125 @@ private theorem ord_vtW_vtR {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts
   · left
     by_cases hle : b₁ ≤ b₂
     · left
-      obtain ⟨_, _, eC, hD⟩ := hDoneVtFull₁; obtain ⟨_, _, _, _, w, eW, hS, hW⟩ := hStartVtFull₂
-      have hb1 := evInfo_hop_parity hE hN hG1 eC eW (by rw [hpar]) (by omega)
+      obtain ⟨_, _, hrel, eC, hD⟩ := hDoneVtFull₁; obtain ⟨_, _, _, w, htLo, htHi, hwg2, eW, hS, hW⟩ := hStartVtFull₂
+      have hb1 := hop_vtFull_le hT htLo htHi hwg2 hb₁ hle eC hrel eW
       rcases hW with rfl | hb2
       · exact syncBefore_of_ev hD hS hb1
       · exact syncBefore_of_ev hD hS (hb1.trans hb2)
     · right
-      obtain ⟨_, _, eC, hD⟩ := hDoneVtEmpty₂; obtain ⟨_, _, _, eW, hS⟩ := hStartVtEmpty₁
-      exact syncBefore_of_ev hD hS (evInfo_hop_parity hE hN hG1 eC eW (by rw [hpar]) (by omega))
+      obtain ⟨_, _, hrel, eC, hD⟩ := hDoneVtEmpty₂; obtain ⟨_, _, eW, hS⟩ := hStartVtEmpty₁
+      exact syncBefore_of_ev hD hS (hop_vtEmpty_le hT ht₁ hb₂ hb₁ (by omega) hpar.symm eC hrel eW)
   · right
     have : b₁ % 2 < 2 := Nat.mod_lt _ (by omega); have : b₂ % 2 < 2 := Nat.mod_lt _ (by omega)
     exact disjoint_of_bounds (fun a ha => by rw [hbytes₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
 
 private theorem ord_oW_oR {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (hT : TaggedEq P L cid M₀ cuts)
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     {a₁ a₂ : SharedAccessSummary} {t₁ t₂ k₁ k₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
-    (hk₁ : k₁ < P.T)
-    (hStartVtFull₁ : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag
+    (hk₁ : k₁ < P.T) (ht₁Hi : t₁ < 384)
+    (hStartVtFull₁ : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t₁ (idxTail (groupIdxOfTid t₁) P.N k₁ 1) tag
         (.waitParity (Fwd2D.oVtFull ((k₁ * P.N + (P.N - 1)) % 2)) pr) (((k₁ * P.N + (P.N - 1)) / 2 : Nat) : ℤ),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hDoneBar1₁ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib Fwd2D.oBar1 1) ((2 * k₁ + 1 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStartBar1₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts 352 idx tag (.waitRound Fwd2D.oBar1) ((2 * k₂ + 1 : Nat) : ℤ),
+    (hDoneBar1₁ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib Fwd2D.oBar1 1) ((2 * k₁ + 1 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
+    (hStartBar1₂ : ∃ tag, ∃ e : EvInfo L cid M₀ cuts 352 (idxTail 7 P.N k₂ 9) tag (.waitRound Fwd2D.oBar1) ((2 * k₂ + 1 : Nat) : ℤ),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ it₂ e.ev)
-    (hDoneBarO₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts 352 idx tag (.contrib Fwd2D.oBarO 1) (k₂ : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
-    summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ := by
+    (hDoneBarO₂ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts 352 idx tag (.contrib Fwd2D.oBarO 1) (k₂ : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ := by
   by_cases hle : k₁ ≤ k₂
   · left
-    obtain ⟨_, _, eC, hD⟩ := hDoneBar1₁; obtain ⟨_, _, eW, hS⟩ := hStartBar1₂
-    exact syncBefore_of_ev hD hS (evInfo_hop hE hN hG1 eC eW (Or.inr rfl) (by omega))
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDoneBar1₁; obtain ⟨_, eW, hS⟩ := hStartBar1₂
+    exact syncBefore_of_ev hD hS (hop_bar1_2k1_le hT hk₁ hle eC hrel eW)
   · right
-    obtain ⟨_, _, eC, hD⟩ := hDoneBarO₂; obtain ⟨_, _, _, eW, hS⟩ := hStartVtFull₁
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDoneBarO₂; obtain ⟨_, _, eW, hS⟩ := hStartVtFull₁
     have hNpos := P.hN_pos
-    obtain ⟨_, _, eVtC, hMid⟩ := before_t0_barOW_vtFullC hT hk₁ (m := P.N - 1) (by omega)
-    have hb1 := evInfo_hop hE hN hG1 eC (ev_wg0_head_barOW hT (t := 0) (by omega) hk₁) (Or.inl ⟨_, rfl⟩) (by omega)
-    have hb3 := evInfo_hop hE hN hG1 eVtC eW (Or.inl ⟨_, rfl⟩) (by omega)
+    obtain ⟨_, _, hrelVt, eVtC, hMid⟩ := before_t0_barOW_vtFullC_le hT (k_w := k₂ + 1) (k := k₁) (by omega) hk₁ (by omega) (m := P.N - 1) (by omega)
+    have hb1 := evInfo_hop_eq eC (ev_wg0_head_barOW hT (t := 0) (by omega) (k := k₂ + 1) (by omega)) hrel (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+    have hb3 := evInfo_hop_eq eVtC eW hrelVt ht₁Hi (Or.inl ⟨_, rfl⟩) rfl
     exact syncBefore_of_ev hD hS ((hb1.trans hMid).trans hb3)
 
 private theorem ord_vtW_oW {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (hT : TaggedEq P L cid M₀ cuts)
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     {a₁ a₂ : SharedAccessSummary} {t₁ t₂ k₁ b₁ k₂ : Nat} {it₁ : List (Nat × Nat)}
-    (hbLe : b₁ ≤ k₁ * P.N + (P.N - 1)) (hk₂ : k₂ < P.T)
+    (hk₁ : k₁ < P.T) (hb₁ : b₁ < P.T * P.N) (hkb₁ : k₁ = b₁ / P.N) (ht₁ : t₁ < 128) (hk₂ : k₂ < P.T)
     (ht₂Lo : 128 ≤ t₂) (ht₂Hi : t₂ < 384)
     (hpath₂ : ∃ p2 ≥ 80, a₂.syncPath = [TaggedHb.l0Place (groupIdxOfTid t₂), p2])
-    (hStartBarO₁ : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.waitParity Fwd2D.oBarO pr) ((k₁ : ℤ) - 1),
+    (hStartBarO₁ : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t₁ (idxHead (groupIdxOfTid t₁) P.N k₁ (wg0BarOIdx (groupIdxOfTid t₁))) tag (.waitParity Fwd2D.oBarO pr) ((k₁ : ℤ) - 1),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hDoneVtFull₁ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib (Fwd2D.oVtFull (b₁ % 2)) 1) ((b₁ / 2 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hDoneBar1₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib Fwd2D.oBar1 1) ((2 * k₂ + 1 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ [(0, k₂)] e.ev) :
-    summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ [(0, k₂)] := by
+    (hDoneVtFull₁ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib (Fwd2D.oVtFull (b₁ % 2)) 1) ((b₁ / 2 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
+    (hDoneBar1₂ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib Fwd2D.oBar1 1) ((2 * k₂ + 1 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ [(0, k₂)] e.ev) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ [(0, k₂)] := by
   by_cases hle : k₁ ≤ k₂
   · left
-    obtain ⟨_, _, eC, hD⟩ := hDoneVtFull₁; obtain ⟨p2, hp2, hpEq⟩ := hpath₂
-    exact before_vtFullC_to_consTailSync hT hE hN hG1 eC hD ht₂Lo ht₂Hi hk₂ hpEq hp2 (batch_le_of_k_le hbLe hle)
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDoneVtFull₁; obtain ⟨p2, hp2, hpEq⟩ := hpath₂
+    exact before_vtFullC_to_consTailSync hT hb₁ (by omega) eC hrel hD ht₂Lo ht₂Hi hk₂ hpEq hp2
   · right
-    obtain ⟨_, _, eC, hD⟩ := hDoneBar1₂; obtain ⟨_, _, _, eW, hS⟩ := hStartBarO₁
-    have hb1 := evInfo_hop hE hN hG1 eC (ev_t352_tail_bar1W_2k1 hT hk₂) (Or.inr rfl) (by omega)
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDoneBar1₂; obtain ⟨_, _, eW, hS⟩ := hStartBarO₁
+    have hb1 := evInfo_hop_eq eC (ev_t352_tail_bar1W_2k1 hT hk₂) hrel (by omega) (Or.inr rfl) rfl
     have hb2 := before_bar1W_t352_barOC hT hk₂
-    have hb3 := evInfo_hop hE hN hG1 (ev_t352_tail_barOC hT hk₂) eW (Or.inl ⟨_, rfl⟩) (by omega)
+    have hb3 := hop_barO_le hT ht₁ hk₁ (by omega) (ev_t352_tail_barOC hT hk₂) rfl eW
     exact syncBefore_of_ev hD hS ((hb1.trans hb2).trans hb3)
 
 private theorem ord_vtW_oR {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (hT : TaggedEq P L cid M₀ cuts)
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     {a₁ a₂ : SharedAccessSummary} {t₁ k₁ b₁ k₂ : Nat} {it₁ : List (Nat × Nat)}
-    (hbLe : b₁ ≤ k₁ * P.N + (P.N - 1)) (hk₂ : k₂ < P.T)
+    (hk₁ : k₁ < P.T) (hb₁ : b₁ < P.T * P.N) (hkb₁ : k₁ = b₁ / P.N) (ht₁ : t₁ < 128) (hk₂ : k₂ < P.T)
     (hpath₂ : ∃ p2 ≥ 80, a₂.syncPath = [TaggedHb.l0Place (groupIdxOfTid 352), p2])
-    (hStartBarO₁ : ∃ idx tag pr, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.waitParity Fwd2D.oBarO pr) ((k₁ : ℤ) - 1),
+    (hStartBarO₁ : ∃ tag pr, ∃ e : EvInfo L cid M₀ cuts t₁ (idxHead (groupIdxOfTid t₁) P.N k₁ (wg0BarOIdx (groupIdxOfTid t₁))) tag (.waitParity Fwd2D.oBarO pr) ((k₁ : ℤ) - 1),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hDoneVtFull₁ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib (Fwd2D.oVtFull (b₁ % 2)) 1) ((b₁ / 2 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hDoneBarO₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts 352 idx tag (.contrib Fwd2D.oBarO 1) (k₂ : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₂ 352 [(0, k₂)] e.ev) :
-    summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ 352 [(0, k₂)] := by
+    (hDoneVtFull₁ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib (Fwd2D.oVtFull (b₁ % 2)) 1) ((b₁ / 2 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
+    (hDoneBarO₂ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts 352 idx tag (.contrib Fwd2D.oBarO 1) (k₂ : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₂ 352 [(0, k₂)] e.ev) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ 352 [(0, k₂)] := by
   by_cases hle : k₁ ≤ k₂
   · left
-    obtain ⟨_, _, eC, hD⟩ := hDoneVtFull₁; obtain ⟨p2, hp2, hpEq⟩ := hpath₂
-    exact before_vtFullC_to_consTailSync hT hE hN hG1 eC hD (by omega) (by omega) hk₂ hpEq hp2 (batch_le_of_k_le hbLe hle)
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDoneVtFull₁; obtain ⟨p2, hp2, hpEq⟩ := hpath₂
+    exact before_vtFullC_to_consTailSync hT hb₁ (by omega) eC hrel hD (by omega) (by omega) hk₂ hpEq hp2
   · right
-    obtain ⟨_, _, eC, hD⟩ := hDoneBarO₂; obtain ⟨_, _, _, eW, hS⟩ := hStartBarO₁
-    exact syncBefore_of_ev hD hS (evInfo_hop hE hN hG1 eC eW (Or.inl ⟨_, rfl⟩) (by omega))
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDoneBarO₂; obtain ⟨_, _, eW, hS⟩ := hStartBarO₁
+    exact syncBefore_of_ev hD hS (hop_barO_le hT ht₁ hk₁ (by omega) eC hrel eW)
 
 private theorem ord_vtR_oW {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (hT : TaggedEq P L cid M₀ cuts)
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     {a₁ a₂ : SharedAccessSummary} {t₁ t₂ k₁ b₁ k₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
-    (hb₁ : b₁ < P.T * P.N) (hkb₁ : k₁ = b₁ / P.N) (hk₂ : k₂ < P.T)
-    (hStartVtFull₁ : ∃ tid idx tag pr w, ∃ e : EvInfo L cid M₀ cuts tid idx tag (.waitParity (Fwd2D.oVtFull (b₁ % 2)) pr) ((b₁ / 2 : Nat) : ℤ),
-      dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ w ∧
-      (e.ev = w ∨ (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) e.ev w))
-    (hDoneBar1₁ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib Fwd2D.oBar1 1) ((2 * k₁ : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
-    (hStartBar1₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.waitRound Fwd2D.oBar1) ((2 * k₂ : Nat) : ℤ),
+    (hk₁ : k₁ < P.T) (hb₁ : b₁ < P.T * P.N) (hkb₁ : k₁ = b₁ / P.N) (hk₂ : k₂ < P.T)
+    (ht₂Lo : 128 ≤ t₂) (ht₂Hi : t₂ < 384)
+    (hStartVtFull₁ : ∃ tid tag pr w, 128 ≤ tid ∧ tid < 384 ∧ (256 ≤ tid → b₁ % P.N = P.N - 1) ∧
+      ∃ e : EvInfo L cid M₀ cuts tid (idxConsVtFullW (groupIdxOfTid tid) P.N b₁) tag (.waitParity (Fwd2D.oVtFull (b₁ % 2)) pr) ((b₁ / 2 : Nat) : ℤ),
+        dSum.EvAtOrBeforeStart L cid M₀ cuts a₁ t₁ it₁ w ∧
+        (e.ev = w ∨ MemBefore L cid M₀ cuts e.ev w))
+    (hDoneBar1₁ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₁ idx tag (.contrib Fwd2D.oBar1 1) ((2 * k₁ : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ it₁ e.ev)
+    (hStartBar1₂ : ∃ tag, ∃ e : EvInfo L cid M₀ cuts t₂ (idxTail (groupIdxOfTid t₂) P.N k₂ 6) tag (.waitRound Fwd2D.oBar1) ((2 * k₂ : Nat) : ℤ),
       dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ it₂ e.ev)
-    (hDoneBar1₂ : ∃ idx tag, ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib Fwd2D.oBar1 1) ((2 * k₂ + 1 : Nat) : ℤ),
-      dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
-    summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ := by
+    (hDoneBar1₂ : ∃ idx tag, tag.releasing = true ∧
+      ∃ e : EvInfo L cid M₀ cuts t₂ idx tag (.contrib Fwd2D.oBar1 1) ((2 * k₂ + 1 : Nat) : ℤ),
+        dSum.EvAtOrAfterDone L cid M₀ cuts a₂ t₂ it₂ e.ev) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ := by
   by_cases hle : k₁ ≤ k₂
   · left
-    obtain ⟨_, _, eC, hD⟩ := hDoneBar1₁; obtain ⟨_, _, eW, hS⟩ := hStartBar1₂
-    exact syncBefore_of_ev hD hS (evInfo_hop hE hN hG1 eC eW (Or.inr rfl) (by omega))
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDoneBar1₁; obtain ⟨_, eW, hS⟩ := hStartBar1₂
+    exact syncBefore_of_ev hD hS (hop_bar1_2k_le hT ht₂Lo ht₂Hi hk₁ hle eC hrel eW)
   · right
-    obtain ⟨_, _, eC, hD⟩ := hDoneBar1₂; obtain ⟨_, _, _, _, w, eW, hS, hW⟩ := hStartVtFull₁
-    have ⟨hk₁, hm₁, hbm₁⟩ := batch_decomp P.hN_pos hb₁
-    obtain ⟨_, _, eVtC, hMid2⟩ := before_t0_barOW_vtFullC hT hk₁ hm₁
-    have hb1 := evInfo_hop hE hN hG1 eC (ev_t352_tail_bar1W_2k1 hT hk₂) (Or.inr rfl) (by omega)
+    obtain ⟨_, _, hrel, eC, hD⟩ := hDoneBar1₂; obtain ⟨_, _, _, w, htLo1, htHi1, hwg2, eW, hS, hW⟩ := hStartVtFull₁
+    have ⟨hk₁', hm₁, hbm₁⟩ := batch_decomp P.hN_pos hb₁
+    obtain ⟨_, _, hrelVt, eVtC, hMid2⟩ := before_t0_barOW_vtFullC_le hT (k_w := k₂ + 1) (k := b₁ / P.N) (by omega) hk₁' (by omega) hm₁
+    rw [hbm₁] at eVtC
+    have hb1 := evInfo_hop_eq eC (ev_t352_tail_bar1W_2k1 hT hk₂) hrel (by omega) (Or.inr rfl) rfl
     have hb2 := before_bar1W_t352_barOC hT hk₂
-    have hb3 := evInfo_hop hE hN hG1 (ev_t352_tail_barOC hT hk₂) (ev_wg0_head_barOW hT (t := 0) (by omega) hk₁) (Or.inl ⟨_, rfl⟩) (by omega)
-    have hb4 := evInfo_hop_parity hE hN hG1 eVtC eW (by rw [hbm₁]) (by rw [hbm₁])
+    have hb3 := evInfo_hop_eq (ev_t352_tail_barOC hT hk₂) (ev_wg0_head_barOW hT (t := 0) (by omega) (k := k₂ + 1) (by omega)) rfl (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+    have hb4 := evInfo_hop_eq eVtC eW hrelVt htHi1 (Or.inl ⟨_, rfl⟩) rfl
     have hChain := (((hb1.trans hb2).trans hb3).trans hMid2).trans hb4
     rcases hW with rfl | hb5
     · exact syncBefore_of_ev hD hS hChain
@@ -2181,16 +2251,13 @@ private theorem ord_vtR_oW {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ :
 
 private theorem pair_safe_roles {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (hT : TaggedEq P L cid M₀ cuts)
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     {i j : Nat} (hi : i < summary.sharedAccesses.length) (hj : j < summary.sharedAccesses.length)
     {t₁ p₁ t₂ p₂ : Nat} {it₁ it₂ : List (Nat × Nat)}
     (hwr : (summary.sharedAccesses[i]'hi).write = true ∨ (summary.sharedAccesses[j]'hj).write = true)
     (hne : (i, t₁, p₁, it₁) ≠ (j, t₂, p₂, it₂))
     (r₁ : BufRole P L cid M₀ cuts (summary.sharedAccesses[i]'hi) t₁ p₁ it₁)
     (r₂ : BufRole P L cid M₀ cuts (summary.sharedAccesses[j]'hj) t₂ p₂ it₂) :
-    summary.SyncHbOrdered L cid M₀ cuts (summary.sharedAccesses[i]'hi) t₁ it₁ (summary.sharedAccesses[j]'hj) t₂ it₂ ∨
+    SyncHbOrderedNoPf L cid M₀ cuts (summary.sharedAccesses[i]'hi) t₁ it₁ (summary.sharedAccesses[j]'hj) t₂ it₂ ∨
     ∀ addr₁ addr₂,
       evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ (summary.sharedAccesses[i]'hi).addr = some addr₁ →
       evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ (summary.sharedAccesses[j]'hj).addr = some addr₂ →
@@ -2198,13 +2265,13 @@ private theorem pair_safe_roles {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M
       BenignSharedOverlap M₀ (accessValEnv cuts L cid t₁ p₁ it₁) (summary.sharedAccesses[i]'hi) addr₁
         (accessValEnv cuts L cid t₂ p₂ it₂) (summary.sharedAccesses[j]'hj) addr₂ := by
   have symmDisj : ∀ {a₁ a₂ : SharedAccessSummary} {t₁ p₁ t₂ p₂ : Nat} {it₁ it₂ : List (Nat × Nat)},
-      (summary.SyncHbOrdered L cid M₀ cuts a₂ t₂ it₂ a₁ t₁ it₁ ∨
+      (SyncHbOrderedNoPf L cid M₀ cuts a₂ t₂ it₂ a₁ t₁ it₁ ∨
         ∀ addr₂ addr₁,
           evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ a₂.addr = some addr₂ →
           evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some addr₁ →
           DisjointMod 4294967296 addr₂ a₂.bytes addr₁ a₁.bytes ∨
           BenignSharedOverlap M₀ (accessValEnv cuts L cid t₂ p₂ it₂) a₂ addr₂ (accessValEnv cuts L cid t₁ p₁ it₁) a₁ addr₁) →
-      summary.SyncHbOrdered L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ ∨
+      SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ it₁ a₂ t₂ it₂ ∨
       ∀ addr₁ addr₂,
         evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₁ p₁ it₁) M₀ a₁.addr = some addr₁ →
         evalIntExt dSum.carriedFolds true (accessValEnv cuts L cid t₂ p₂ it₂) M₀ a₂.addr = some addr₂ →
@@ -2237,48 +2304,50 @@ private theorem pair_safe_roles {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M
         · left
           by_cases hlt : b₁ < b₂
           · left
-            obtain ⟨_, _, _, eC, hD⟩ := hD₁; obtain ⟨_, _, _, eW, hS⟩ := hS₂
+            obtain ⟨_, _, _, hrel, eC, hD⟩ := hD₁; obtain ⟨_, _, eW, hS⟩ := hS₂
             have ⟨hk₁, hm₁, hbm₁⟩ := batch_decomp P.hN_pos hb₁
-            obtain ⟨_, _, _, _, _, _, _, eMW, eMC, hMid⟩ := before_vFullW_t0_vEmptyC hT hk₁ hm₁
-            have hb1 := evInfo_hop_parity hE hN hG1 eC eMW (by rw [hbm₁]) (by rw [hbm₁])
-            have hb3 := evInfo_hop_parity hE hN hG1 eMC eW (by rw [hbm₁, hpar]) (by rw [hbm₁]; omega)
+            obtain ⟨_, _, _, _, _, hrelM, eMW, eMC, hMid⟩ := before_vFullW_t0_vEmptyC hT hk₁ hm₁
+            rw [hbm₁] at eMW eMC
+            have hb1 := evInfo_hop_eq eC eMW hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+            have hb3 := hop_vEmpty_le hT hb₁ hb₂ hlt hpar eMC hrelM eW
             exact syncBefore_of_ev hD hS ((hb1.trans hMid).trans hb3)
           · right
-            obtain ⟨_, _, _, eC, hD⟩ := hD₂; obtain ⟨_, _, _, eW, hS⟩ := hS₁
+            obtain ⟨_, _, _, hrel, eC, hD⟩ := hD₂; obtain ⟨_, _, eW, hS⟩ := hS₁
             have ⟨hk₂, hm₂, hbm₂⟩ := batch_decomp P.hN_pos hb₂
-            obtain ⟨_, _, _, _, _, _, _, eMW, eMC, hMid⟩ := before_vFullW_t0_vEmptyC hT hk₂ hm₂
-            have hb1 := evInfo_hop_parity hE hN hG1 eC eMW (by rw [hbm₂]) (by rw [hbm₂])
-            have hb3 := evInfo_hop_parity hE hN hG1 eMC eW (by rw [hbm₂, ← hpar]) (by rw [hbm₂]; omega)
+            obtain ⟨_, _, _, _, _, hrelM, eMW, eMC, hMid⟩ := before_vFullW_t0_vEmptyC hT hk₂ hm₂
+            rw [hbm₂] at eMW eMC
+            have hb1 := evInfo_hop_eq eC eMW hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+            have hb3 := hop_vEmpty_le hT hb₂ hb₁ (by omega) hpar.symm eMC hrelM eW
             exact syncBefore_of_ev hD hS ((hb1.trans hMid).trans hb3)
       · right
         have : b₁ % 2 < 2 := Nat.mod_lt _ (by omega); have : b₂ % 2 < 2 := Nat.mod_lt _ (by omega)
         exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vR b₂ hb₂ _ hB₂ hS₂ hD₂ => exact ord_vW_vR hT hE hN hG1 hb₁pos hb₂pos hb₁ hb₂ hB₁ hB₂ hD₁ hS₁ hS₂ hD₂
+    | vR b₂ hb₂ ht₂ _ hB₂ hS₂ hD₂ => exact ord_vW_vR hT hb₁pos hb₂pos hb₁ hb₂ ht₂ hB₁ hB₂ hD₁ hS₁ hS₂ hD₂
     | kW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kR b₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | qW k₂ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | qR k₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
+    | qR k₂ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | vtW _ b₂ _ _ _ _ _ _ _ _ hby₂ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | vtR _ b₂ _ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | oW _ _ _ _ _ _ _ hby₂ _ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | oR _ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-  | vR b₁ hb₁ hRd₁ hB₁ hS₁ hD₁ =>
+  | vR b₁ hb₁ ht₁ hRd₁ hB₁ hS₁ hD₁ =>
     cases r₂ with
-    | vW b₂ hb₂ _ _ hB₂ hD₂ hS₂ _ => exact symmDisj (ord_vW_vR hT hE hN hG1 hb₂pos hb₁pos hb₂ hb₁ hB₂ hB₁ hD₂ hS₂ hS₁ hD₁)
+    | vW b₂ hb₂ _ _ hB₂ hD₂ hS₂ _ => exact symmDisj (ord_vW_vR hT hb₂pos hb₁pos hb₂ hb₁ ht₁ hB₂ hB₁ hD₂ hS₂ hS₁ hD₁)
     | kW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | qW k₂ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | vtW _ b₂ _ _ _ _ _ _ _ _ hby₂ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | oW _ _ _ _ _ _ _ hby₂ _ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vR _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
+    | vR _ _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
       simp [hRd₁, hRd₂] at hwr
   | kW b₁ hb₁ ht₁ hp₁ hB₁ hD₁ hS₁ hU₁ =>
     cases r₂ with
     | vW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vR b₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
+    | vR b₂ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kW b₂ hb₂ ht₂ hp₂ hB₂ hD₂ hS₂ hU₂ =>
       by_cases hpar : b₁ % 2 = b₂ % 2
       · by_cases heq : b₁ = b₂
@@ -2294,46 +2363,48 @@ private theorem pair_safe_roles {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M
         · left
           by_cases hlt : b₁ < b₂
           · left
-            obtain ⟨_, _, _, eC, hD⟩ := hD₁; obtain ⟨_, _, _, eW, hS⟩ := hS₂
+            obtain ⟨_, _, _, hrel, eC, hD⟩ := hD₁; obtain ⟨_, _, eW, hS⟩ := hS₂
             have ⟨hk₁, hm₁, hbm₁⟩ := batch_decomp P.hN_pos hb₁
-            obtain ⟨_, _, _, _, _, _, _, eMW, eMC, hMid⟩ := before_kFullW_t128_kEmptyC hT hk₁ hm₁
-            have hb1 := evInfo_hop_parity hE hN hG1 eC eMW (by rw [hbm₁]) (by rw [hbm₁])
-            have hb3 := evInfo_hop_parity hE hN hG1 eMC eW (by rw [hbm₁, hpar]) (by rw [hbm₁]; omega)
+            obtain ⟨_, _, _, _, _, hrelM, eMW, eMC, hMid⟩ := before_kFullW_t128_kEmptyC hT hk₁ hm₁
+            rw [hbm₁] at eMW eMC
+            have hb1 := evInfo_hop_eq eC eMW hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+            have hb3 := hop_kEmpty_le hT hb₁ hb₂ hlt hpar eMC hrelM eW
             exact syncBefore_of_ev hD hS ((hb1.trans hMid).trans hb3)
           · right
-            obtain ⟨_, _, _, eC, hD⟩ := hD₂; obtain ⟨_, _, _, eW, hS⟩ := hS₁
+            obtain ⟨_, _, _, hrel, eC, hD⟩ := hD₂; obtain ⟨_, _, eW, hS⟩ := hS₁
             have ⟨hk₂, hm₂, hbm₂⟩ := batch_decomp P.hN_pos hb₂
-            obtain ⟨_, _, _, _, _, _, _, eMW, eMC, hMid⟩ := before_kFullW_t128_kEmptyC hT hk₂ hm₂
-            have hb1 := evInfo_hop_parity hE hN hG1 eC eMW (by rw [hbm₂]) (by rw [hbm₂])
-            have hb3 := evInfo_hop_parity hE hN hG1 eMC eW (by rw [hbm₂, ← hpar]) (by rw [hbm₂]; omega)
+            obtain ⟨_, _, _, _, _, hrelM, eMW, eMC, hMid⟩ := before_kFullW_t128_kEmptyC hT hk₂ hm₂
+            rw [hbm₂] at eMW eMC
+            have hb1 := evInfo_hop_eq eC eMW hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+            have hb3 := hop_kEmpty_le hT hb₂ hb₁ (by omega) hpar.symm eMC hrelM eW
             exact syncBefore_of_ev hD hS ((hb1.trans hMid).trans hb3)
       · right
         have : b₁ % 2 < 2 := Nat.mod_lt _ (by omega); have : b₂ % 2 < 2 := Nat.mod_lt _ (by omega)
         exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | kR b₂ _ _ hB₂ hS₂ hD₂ => exact ord_kW_kR hE hN hG1 hb₁pos hb₂pos hB₁ hB₂ hD₁ hS₁ hS₂ hD₂
+    | kR b₂ hb₂ _ hB₂ hS₂ hD₂ => exact ord_kW_kR hT hb₁pos hb₂pos hb₁ hb₂ hB₁ hB₂ hD₁ hS₁ hS₂ hD₂
     | qW k₂ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | qR k₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
+    | qR k₂ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | vtW _ b₂ _ _ _ _ _ _ _ _ hby₂ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | vtR _ b₂ _ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | oW _ _ _ _ _ _ _ hby₂ _ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | oR _ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-  | kR b₁ _ hRd₁ hB₁ hS₁ hD₁ =>
+  | kR b₁ hb₁ hRd₁ hB₁ hS₁ hD₁ =>
     cases r₂ with
     | vW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | kW b₂ _ _ _ hB₂ hD₂ hS₂ _ => exact symmDisj (ord_kW_kR hE hN hG1 hb₂pos hb₁pos hB₂ hB₁ hD₂ hS₂ hS₁ hD₁)
+    | kW b₂ hb₂ _ _ hB₂ hD₂ hS₂ _ => exact symmDisj (ord_kW_kR hT hb₂pos hb₁pos hb₂ hb₁ hB₂ hB₁ hD₂ hS₂ hS₁ hD₁)
     | qW k₂ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | vtW _ b₂ _ _ _ _ _ _ _ _ hby₂ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | oW _ _ _ _ _ _ _ hby₂ _ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vR _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
+    | vR _ _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
       simp [hRd₁, hRd₂] at hwr
   | qW k₁ hk₁ ht₁ hp₁ hit₁ hcls₁ hB₁ hD₁ hS₁ =>
     cases r₂ with
     | vW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vR b₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
+    | vR b₂ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kR b₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | qW k₂ hk₂ ht₂ hp₂ hit₂ hcls₂ hB₂ hD₂ hS₂ =>
@@ -2344,43 +2415,43 @@ private theorem pair_safe_roles {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M
       · left
         by_cases hlt : k₁ < k₂
         · left
-          obtain ⟨_, _, _, eC, hD⟩ := hD₁; obtain ⟨_, _, eW, hS⟩ := hS₂
-          have hb1 := evInfo_hop hE hN hG1 eC (ev_cons_head_qFullW hT (t := 128) (by omega) (by omega) hk₁) (Or.inl ⟨_, rfl⟩) (by omega)
+          obtain ⟨_, _, _, hrel, eC, hD⟩ := hD₁; obtain ⟨_, eW, hS⟩ := hS₂
+          have hb1 := evInfo_hop_eq eC (ev_cons_head_qFullW hT (t := 128) (by omega) (by omega) hk₁) hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
           have hb2 := before_qFullW_t128_bar8C hT hk₁
-          have hb3 := evInfo_hop hE hN hG1 (ev_cons_tail_bar8C hT (t := 128) (by omega) (by omega) hk₁) eW (Or.inr rfl) (by omega)
+          have hb3 := hop_bar8_le hT hk₂ hlt (ev_cons_tail_bar8C hT (t := 128) (by omega) (by omega) hk₁) rfl eW
           exact syncBefore_of_ev hD hS ((hb1.trans hb2).trans hb3)
         · right
-          obtain ⟨_, _, _, eC, hD⟩ := hD₂; obtain ⟨_, _, eW, hS⟩ := hS₁
-          have hb1 := evInfo_hop hE hN hG1 eC (ev_cons_head_qFullW hT (t := 128) (by omega) (by omega) hk₂) (Or.inl ⟨_, rfl⟩) (by omega)
+          obtain ⟨_, _, _, hrel, eC, hD⟩ := hD₂; obtain ⟨_, eW, hS⟩ := hS₁
+          have hb1 := evInfo_hop_eq eC (ev_cons_head_qFullW hT (t := 128) (by omega) (by omega) hk₂) hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
           have hb2 := before_qFullW_t128_bar8C hT hk₂
-          have hb3 := evInfo_hop hE hN hG1 (ev_cons_tail_bar8C hT (t := 128) (by omega) (by omega) hk₂) eW (Or.inr rfl) (by omega)
+          have hb3 := hop_bar8_le hT hk₁ (by omega) (ev_cons_tail_bar8C hT (t := 128) (by omega) (by omega) hk₂) rfl eW
           exact syncBefore_of_ev hD hS ((hb1.trans hb2).trans hb3)
-    | qR k₂ _ _ _ hS₂ hD₂ => exact Or.inl (ord_qW_qR hE hN hG1 hD₁ hS₁ hS₂ hD₂)
+    | qR k₂ _ ht₂Lo ht₂Hi _ _ hS₂ hD₂ => exact Or.inl (ord_qW_qR hT hk₁ ht₂Lo ht₂Hi hD₁ hS₁ hS₂ hD₂)
     | vtW _ b₂ _ _ _ _ _ _ _ _ hby₂ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | vtR _ b₂ _ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | oW _ _ _ _ _ _ _ hby₂ _ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | oR _ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-  | qR k₁ _ hRd₁ hB₁ hS₁ hD₁ =>
+  | qR k₁ _ ht₁Lo ht₁Hi hRd₁ hB₁ hS₁ hD₁ =>
     cases r₂ with
     | vW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | qW k₂ _ _ _ _ _ _ hD₂ hS₂ => exact Or.inl (ord_qW_qR hE hN hG1 hD₂ hS₂ hS₁ hD₁).symm
+    | qW k₂ hk₂ _ _ _ _ _ hD₂ hS₂ => exact Or.inl (ord_qW_qR hT hk₂ ht₁Lo ht₁Hi hD₂ hS₂ hS₁ hD₁).symm
     | vtW _ b₂ _ _ _ _ _ _ _ _ hby₂ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
     | oW _ _ _ _ _ _ _ hby₂ _ hB₂ _ _ _ _ =>
       right; exact disjoint_of_bounds hB₁ (fun a ha => by rw [hby₂]; exact hB₂ a ha) (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vR _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
+    | vR _ _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
       simp [hRd₁, hRd₂] at hwr
   | vtW k₁ b₁ sub₁ isT₁ hk₁ hb₁ hkb₁ hbLe₁ ht₁ hp₁ hby₁ hB₁ hSBarO₁ hSVtE₁ hDVtF₁ hCh₁ =>
     cases r₂ with
     | vW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vR b₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
+    | vR b₂ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kR b₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | qW k₂ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | qR k₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
+    | qR k₂ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | vtW k₂ b₂ sub₂ isT₂ hk₂ hb₂ hkb₂ hbLe₂ ht₂ hp₂ hby₂ hB₂ hSBarO₂ hSVtE₂ hDVtF₂ hCh₂ =>
       by_cases hpar : b₁ % 2 = b₂ % 2
       · by_cases heq : b₁ = b₂
@@ -2426,52 +2497,54 @@ private theorem pair_safe_roles {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M
         · left
           by_cases hlt : b₁ < b₂
           · left
-            obtain ⟨_, _, eC, hD⟩ := hDVtF₁; obtain ⟨_, _, _, eW, hS⟩ := hSVtE₂
+            obtain ⟨_, _, hrel, eC, hD⟩ := hDVtF₁; obtain ⟨_, _, eW, hS⟩ := hSVtE₂
             have ⟨hk1', hm1', hbm1'⟩ := batch_decomp P.hN_pos hb₁
-            obtain ⟨_, _, _, _, _, _, _, eMW, eMC, hMid⟩ := before_vtFullW_t128_vtEmptyC hT hk1' hm1'
-            have hb1 := evInfo_hop_parity hE hN hG1 eC eMW (by rw [hbm1']) (by rw [hbm1'])
-            have hb3 := evInfo_hop_parity hE hN hG1 eMC eW (by rw [hbm1', hpar]) (by rw [hbm1']; omega)
+            obtain ⟨_, _, _, _, _, hrelM, eMW, eMC, hMid⟩ := before_vtFullW_t128_vtEmptyC hT hk1' hm1'
+            rw [hbm1'] at eMW eMC
+            have hb1 := evInfo_hop_eq eC eMW hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+            have hb3 := hop_vtEmpty_le hT ht₂ hb₁ hb₂ hlt hpar eMC hrelM eW
             exact syncBefore_of_ev hD hS ((hb1.trans hMid).trans hb3)
           · right
-            obtain ⟨_, _, eC, hD⟩ := hDVtF₂; obtain ⟨_, _, _, eW, hS⟩ := hSVtE₁
+            obtain ⟨_, _, hrel, eC, hD⟩ := hDVtF₂; obtain ⟨_, _, eW, hS⟩ := hSVtE₁
             have ⟨hk2', hm2', hbm2'⟩ := batch_decomp P.hN_pos hb₂
-            obtain ⟨_, _, _, _, _, _, _, eMW, eMC, hMid⟩ := before_vtFullW_t128_vtEmptyC hT hk2' hm2'
-            have hb1 := evInfo_hop_parity hE hN hG1 eC eMW (by rw [hbm2']) (by rw [hbm2'])
-            have hb3 := evInfo_hop_parity hE hN hG1 eMC eW (by rw [hbm2', ← hpar]) (by rw [hbm2']; omega)
+            obtain ⟨_, _, _, _, _, hrelM, eMW, eMC, hMid⟩ := before_vtFullW_t128_vtEmptyC hT hk2' hm2'
+            rw [hbm2'] at eMW eMC
+            have hb1 := evInfo_hop_eq eC eMW hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+            have hb3 := hop_vtEmpty_le hT ht₁ hb₂ hb₁ (by omega) hpar.symm eMC hrelM eW
             exact syncBefore_of_ev hD hS ((hb1.trans hMid).trans hb3)
       · right
         have : b₁ % 2 < 2 := Nat.mod_lt _ (by omega); have : b₂ % 2 < 2 := Nat.mod_lt _ (by omega)
         exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) (fun a ha => by rw [hby₂]; exact hB₂ a ha)
           (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vtR _ b₂ _ _ _ _ hB₂ hSVtF₂ hDVtE₂ _ => exact ord_vtW_vtR hE hN hG1 hby₁ hb₂pos hB₁ hB₂ hSVtE₁ hDVtF₁ hSVtF₂ hDVtE₂
+    | vtR _ b₂ _ hb₂ _ _ hB₂ hSVtF₂ hDVtE₂ _ => exact ord_vtW_vtR hT hb₁ hb₂ ht₁ hby₁ hb₂pos hB₁ hB₂ hSVtE₁ hDVtF₁ hSVtF₂ hDVtE₂
     | oW k₂ _ hk₂ ht₂Lo ht₂Hi _ hit₂ _ hpath₂ _ _ _ hDBar1₂ _ =>
-      subst hit₂; exact Or.inl (ord_vtW_oW hT hE hN hG1 hbLe₁ hk₂ ht₂Lo ht₂Hi hpath₂ hSBarO₁ hDVtF₁ hDBar1₂)
+      subst hit₂; exact Or.inl (ord_vtW_oW hT hk₁ hb₁ hkb₁ ht₁ hk₂ ht₂Lo ht₂Hi hpath₂ hSBarO₁ hDVtF₁ hDBar1₂)
     | oR k₂ hk₂ ht₂ hit₂ _ hpath₂ _ _ hDBarO₂ =>
-      subst ht₂; subst hit₂; exact Or.inl (ord_vtW_oR hT hE hN hG1 hbLe₁ hk₂ hpath₂ hSBarO₁ hDVtF₁ hDBarO₂)
+      subst ht₂; subst hit₂; exact Or.inl (ord_vtW_oR hT hk₁ hb₁ hkb₁ ht₁ hk₂ hpath₂ hSBarO₁ hDVtF₁ hDBarO₂)
   | vtR k₁ b₁ hk₁ hb₁ hkb₁ hRd₁ hB₁ hSVtF₁ hDVtE₁ hDBar1₁ =>
     cases r₂ with
     | vW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | qW k₂ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vtW _ b₂ _ _ _ _ _ _ _ _ hby₂ hB₂ _ hSVtE₂ hDVtF₂ _ =>
-      exact symmDisj (ord_vtW_vtR hE hN hG1 hby₂ hb₁pos hB₂ hB₁ hSVtE₂ hDVtF₂ hSVtF₁ hDVtE₁)
-    | oW k₂ _ hk₂ _ _ _ _ _ _ _ hSBar1₂ _ hDBar1₂ _ =>
-      exact Or.inl (ord_vtR_oW hT hE hN hG1 hb₁ hkb₁ hk₂ hSVtF₁ hDBar1₁ hSBar1₂ hDBar1₂)
-    | vR _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
+    | vtW _ b₂ _ _ _ hb₂ _ _ ht₂ _ hby₂ hB₂ _ hSVtE₂ hDVtF₂ _ =>
+      exact symmDisj (ord_vtW_vtR hT hb₂ hb₁ ht₂ hby₂ hb₁pos hB₂ hB₁ hSVtE₂ hDVtF₂ hSVtF₁ hDVtE₁)
+    | oW k₂ _ hk₂ ht₂Lo ht₂Hi _ _ _ _ _ hSBar1₂ _ hDBar1₂ _ =>
+      exact Or.inl (ord_vtR_oW hT hk₁ hb₁ hkb₁ hk₂ ht₂Lo ht₂Hi hSVtF₁ hDBar1₁ hSBar1₂ hDBar1₂)
+    | vR _ _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
       simp [hRd₁, hRd₂] at hwr
   | oW k₁ sub₁ hk₁ ht₁Lo ht₁Hi hp₁ hit₁ hby₁ hpath₁ hB₁ hSBar1₁ hSVtF₁ hDBar1₁ hCh₁ =>
     cases r₂ with
     | vW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vR b₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
+    | vR b₂ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kR b₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | qW k₂ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | qR k₂ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vtW k₂ b₂ _ _ _ _ _ hbLe₂ _ _ _ _ hSBarO₂ _ hDVtF₂ _ =>
-      subst hit₁; exact Or.inl (ord_vtW_oW hT hE hN hG1 hbLe₂ hk₁ ht₁Lo ht₁Hi hpath₁ hSBarO₂ hDVtF₂ hDBar1₁).symm
-    | vtR k₂ b₂ _ hb₂ hkb₂ _ _ hSVtF₂ _ hDBar1₂ =>
-      exact Or.inl (ord_vtR_oW hT hE hN hG1 hb₂ hkb₂ hk₁ hSVtF₂ hDBar1₂ hSBar1₁ hDBar1₁).symm
-    | oW k₂ sub₂ hk₂ ht₂Lo ht₂Hi hp₂ hit₂ hby₂ _ hB₂ hSBar1₂ _ hDBar1₂ hCh₂ =>
+    | qR k₂ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds (fun a ha => by rw [hby₁]; exact hB₁ a ha) hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
+    | vtW k₂ b₂ _ _ hk₂ hb₂ hkb₂ _ ht₂ _ _ _ hSBarO₂ _ hDVtF₂ _ =>
+      subst hit₁; exact Or.inl (ord_vtW_oW hT hk₂ hb₂ hkb₂ ht₂ hk₁ ht₁Lo ht₁Hi hpath₁ hSBarO₂ hDVtF₂ hDBar1₁).symm
+    | vtR k₂ b₂ hk₂ hb₂ hkb₂ _ _ hSVtF₂ _ hDBar1₂ =>
+      exact Or.inl (ord_vtR_oW hT hk₂ hb₂ hkb₂ hk₁ ht₁Lo ht₁Hi hSVtF₂ hDBar1₂ hSBar1₁ hDBar1₁).symm
+    | oW k₂ sub₂ hk₂ ht₂Lo ht₂Hi hp₂ hit₂ hby₂ _ hB₂ hSBar1₂ hSVtF₂ hDBar1₂ hCh₂ =>
       by_cases heq : k₁ = k₂
       · subst heq; subst hit₁; subst hit₂
         obtain ⟨hc1, hsub1, ch1, hch1Lt, hch1, ha1⟩ := hCh₁
@@ -2487,28 +2560,385 @@ private theorem pair_safe_roles {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M
           (by omega) (by omega) AccessChecks.thm_O_disj hsub1 hsub2 (by omega) (by omega) (by omega) (by omega)
           hp₁ hp₂ hch1Lt hch2Lt hch1 hch2 (by simp) (by simp) hSubNe
       · left
+        have hNpos := P.hN_pos
         by_cases hlt : k₁ < k₂
         · left
-          obtain ⟨_, _, eC, hD⟩ := hDBar1₁; obtain ⟨_, _, eW, hS⟩ := hSBar1₂
-          exact syncBefore_of_ev hD hS (evInfo_hop hE hN hG1 eC eW (Or.inr rfl) (by omega))
+          obtain ⟨_, _, hrel, eC, hD⟩ := hDBar1₁; obtain ⟨_, _, eW, hS⟩ := hSVtF₂
+          obtain ⟨_, _, hrelVt, eVtC, hMid⟩ := before_t0_barOW_vtFullC_le hT (k_w := k₁ + 1) (k := k₂) (by omega) hk₂ (by omega) (m := P.N - 1) (by omega)
+          have hb1 := evInfo_hop_eq eC (ev_t352_tail_bar1W_2k1 hT hk₁) hrel (by omega) (Or.inr rfl) rfl
+          have hb2 := before_bar1W_t352_barOC hT hk₁
+          have hb3 := evInfo_hop_eq (ev_t352_tail_barOC hT hk₁) (ev_wg0_head_barOW hT (t := 0) (by omega) (k := k₁ + 1) (by omega)) rfl (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+          have hb4 := evInfo_hop_eq eVtC eW hrelVt ht₂Hi (Or.inl ⟨_, rfl⟩) rfl
+          exact syncBefore_of_ev hD hS ((((hb1.trans hb2).trans hb3).trans hMid).trans hb4)
         · right
-          obtain ⟨_, _, eC, hD⟩ := hDBar1₂; obtain ⟨_, _, eW, hS⟩ := hSBar1₁
-          exact syncBefore_of_ev hD hS (evInfo_hop hE hN hG1 eC eW (Or.inr rfl) (by omega))
+          obtain ⟨_, _, hrel, eC, hD⟩ := hDBar1₂; obtain ⟨_, _, eW, hS⟩ := hSVtF₁
+          obtain ⟨_, _, hrelVt, eVtC, hMid⟩ := before_t0_barOW_vtFullC_le hT (k_w := k₂ + 1) (k := k₁) (by omega) hk₁ (by omega) (m := P.N - 1) (by omega)
+          have hb1 := evInfo_hop_eq eC (ev_t352_tail_bar1W_2k1 hT hk₂) hrel (by omega) (Or.inr rfl) rfl
+          have hb2 := before_bar1W_t352_barOC hT hk₂
+          have hb3 := evInfo_hop_eq (ev_t352_tail_barOC hT hk₂) (ev_wg0_head_barOW hT (t := 0) (by omega) (k := k₂ + 1) (by omega)) rfl (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+          have hb4 := evInfo_hop_eq eVtC eW hrelVt ht₁Hi (Or.inl ⟨_, rfl⟩) rfl
+          exact syncBefore_of_ev hD hS ((((hb1.trans hb2).trans hb3).trans hMid).trans hb4)
     | oR k₂ _ _ _ _ _ _ hSBar1₂ hDBarO₂ =>
-      exact Or.inl (ord_oW_oR hT hE hN hG1 hk₁ hSVtF₁ hDBar1₁ hSBar1₂ hDBarO₂)
+      exact Or.inl (ord_oW_oR hT hk₁ ht₁Hi hSVtF₁ hDBar1₁ hSBar1₂ hDBarO₂)
   | oR k₁ hk₁ ht₁ hit₁ hRd₁ hpath₁ hB₁ hSBar1₁ hDBarO₁ =>
     cases r₂ with
     | vW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | kW b₂ _ _ _ hB₂ _ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
     | qW k₂ _ _ _ _ _ hB₂ _ _ => right; exact disjoint_of_bounds hB₁ hB₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    | vtW k₂ b₂ _ _ _ _ _ hbLe₂ _ _ _ _ hSBarO₂ _ hDVtF₂ _ =>
-      subst ht₁; subst hit₁; exact Or.inl (ord_vtW_oR hT hE hN hG1 hbLe₂ hk₁ hpath₁ hSBarO₂ hDVtF₂ hDBarO₁).symm
-    | oW k₂ _ hk₂ _ _ _ _ _ _ _ _ hSVtF₂ hDBar1₂ _ =>
-      exact Or.inl (ord_oW_oR hT hE hN hG1 hk₂ hSVtF₂ hDBar1₂ hSBar1₁ hDBarO₁).symm
-    | vR _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
+    | vtW k₂ b₂ _ _ hk₂ hb₂ hkb₂ _ ht₂ _ _ _ hSBarO₂ _ hDVtF₂ _ =>
+      subst ht₁; subst hit₁; exact Or.inl (ord_vtW_oR hT hk₂ hb₂ hkb₂ ht₂ hk₁ hpath₁ hSBarO₂ hDVtF₂ hDBarO₁).symm
+    | oW k₂ _ hk₂ _ ht₂Hi _ _ _ _ _ _ hSVtF₂ hDBar1₂ _ =>
+      exact Or.inl (ord_oW_oR hT hk₂ ht₂Hi hSVtF₂ hDBar1₂ hSBar1₁ hDBarO₁).symm
+    | vR _ _ _ hRd₂ _ _ _ | kR _ _ hRd₂ _ _ _ | qR _ _ _ _ hRd₂ _ _ _ | vtR _ _ _ _ _ hRd₂ _ _ _ _ | oR _ _ _ _ hRd₂ _ _ _ _ =>
       simp [hRd₁, hRd₂] at hwr
 
-/-! ### Part 7: Non-Vacuous `shared_drf_ext`, Standard `shared_drf`, and Master `drf_holds` -/
+/-! ### Part 7: Generic Cross-Proxy Fence Upgrade (`HasProxyFenceBeforeEv`), `shared_drf_ext`, `shared_drf`, and `drf_holds` -/
+
+private def hasCarriedOrReduce : SymTerm → Bool
+  | .const _ | .var _ | .unknown => false
+  | .app1 _ a => hasCarriedOrReduce a
+  | .app2 (.carried _ _ _) _ _ => true
+  | .app2 (.initElem _ _) _ _ => true
+  | .app2 (.cutValue _ _) _ _ => true
+  | .app2 (.readOf _ _ _) _ _ => true
+  | .app2 _ a b => hasCarriedOrReduce a || hasCarriedOrReduce b
+  | .app3 (.reduce _ _) _ _ _ => true
+  | .app3 (.wgElemOf _ _ _) _ _ _ => true
+  | .app3 (.familyReadOf _ _ _) _ _ _ => true
+  | .app3 _ a b c => hasCarriedOrReduce a || hasCarriedOrReduce b || hasCarriedOrReduce c
+
+private theorem evalValWith_imp_evalVal {onCarried : Nat → Nat → Nat → ℤ → ℤ → Option (Val ℝ)}
+    {env : Var → Option (Val ℝ)} {M₀ : Mem ℝ} {t : SymTerm}
+    (hnc : hasCarriedOrReduce t = false) {v : Val ℝ}
+    (h : evalValWith onCarried true env M₀ t = some v) :
+    t.evalVal env M₀ = some v := by
+  induction t generalizing v with
+  | const z => simpa [SymTerm.evalVal, evalValWith] using h
+  | var x => simpa [SymTerm.evalVal, evalValWith] using h
+  | unknown => simp [evalValWith] at h
+  | app1 f a ih =>
+    simp only [evalValWith, Option.bind_eq_bind] at h
+    cases ha : evalValWith onCarried true env M₀ a with
+    | none => rw [ha] at h; cases h
+    | some va =>
+      rw [ha] at h; simp only [Option.bind_some] at h
+      simp only [SymTerm.evalVal, Option.bind_eq_bind, ih hnc ha, Option.bind_some, h]
+  | app2 f a b iha ihb =>
+    cases f with
+    | carried _ _ _ | initElem _ _ | cutValue _ _ | readOf _ _ _ => simp [hasCarriedOrReduce] at hnc
+    | _ =>
+      simp only [hasCarriedOrReduce, Bool.or_eq_false_iff] at hnc
+      simp only [evalValWith, Option.bind_eq_bind] at h
+      cases ha : evalValWith onCarried true env M₀ a with
+      | none => rw [ha] at h; cases h
+      | some va =>
+        rw [ha] at h; simp only [Option.bind_some] at h
+        cases hb : evalValWith onCarried true env M₀ b with
+        | none => rw [hb] at h; cases h
+        | some vb =>
+          rw [hb] at h; simp only [Option.bind_some] at h
+          simp only [SymTerm.evalVal, Option.bind_eq_bind, iha hnc.1 ha, ihb hnc.2 hb, Option.bind_some, h]
+  | app3 f a b c iha ihb ihc =>
+    cases f with
+    | reduce _ _ => simp [hasCarriedOrReduce] at hnc
+    | selp =>
+      simp only [hasCarriedOrReduce, Bool.or_eq_false_iff] at hnc
+      simp only [evalValWith, Option.bind_eq_bind] at h
+      cases ha : evalValWith onCarried true env M₀ a with
+      | none => rw [ha] at h; cases h
+      | some va =>
+        rw [ha] at h; simp only [Option.bind_some] at h
+        simp only [SymTerm.evalVal, Option.bind_eq_bind, iha hnc.1.1 ha, Option.bind_some]
+        split_ifs at h ⊢
+        · exact ihb hnc.1.2 h
+        · exact ihc hnc.2 h
+    | wgElemOf _ _ _ | familyReadOf _ _ _ => simp [hasCarriedOrReduce] at hnc
+    | _ =>
+      simp only [hasCarriedOrReduce, Bool.or_eq_false_iff] at hnc
+      simp only [evalValWith, Option.bind_eq_bind] at h
+      cases ha : evalValWith onCarried true env M₀ a with
+      | none => rw [ha] at h; cases h
+      | some va =>
+        rw [ha] at h; simp only [Option.bind_some] at h
+        cases hb : evalValWith onCarried true env M₀ b with
+        | none => rw [hb] at h; cases h
+        | some vb =>
+          rw [hb] at h; simp only [Option.bind_some] at h
+          cases hc : evalValWith onCarried true env M₀ c with
+          | none => rw [hc] at h; cases h
+          | some vc =>
+            rw [hc] at h; simp only [Option.bind_some] at h
+            simp only [SymTerm.evalVal, Option.bind_eq_bind, iha hnc.1.1 ha, ihb hnc.1.2 hb, ihc hnc.2 hc, Option.bind_some, h]
+
+private theorem evalIntExt_imp_evalInt {env : Var → Option (Val ℝ)} {M₀ : Mem ℝ} {t : SymTerm} {z : ℤ}
+    (hnc : hasCarriedOrReduce t = false)
+    (h : evalIntExt dSum.carriedFolds true env M₀ t = some z) :
+    evalInt env M₀ t = some z := by
+  unfold evalIntExt evalValExt at h
+  simp only [Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte] at h
+  cases hv : evalValWith (evalCarried dSum.carriedFolds env M₀) true env M₀ t with
+  | none => rw [hv] at h; cases h
+  | some v =>
+    rw [hv] at h
+    cases v with
+    | int z' =>
+      simp only [Option.some.injEq] at h; subst h
+      unfold evalInt; rw [evalValWith_imp_evalVal hnc hv]
+    | _ => cases h
+
+private theorem evalVal_noPart_congr {env₁ env₂ : Var → Option (Val ℝ)} {M₀ : Mem ℝ} {t : SymTerm}
+    (hnc : hasCarriedOrReduce t = false) (hnp : hasPart t = false)
+    (heq : ∀ x, x ≠ .accessPart → env₁ x = env₂ x) :
+    t.evalVal env₁ M₀ = t.evalVal env₂ M₀ := by
+  induction t with
+  | const _ | unknown => rfl
+  | var x =>
+    by_cases hx : x = .accessPart
+    · subst hx; simp [hasPart] at hnp
+    · exact heq x hx
+  | app1 f a ih => simp [SymTerm.evalVal, ih hnc hnp]
+  | app2 f a b iha ihb =>
+    cases f with
+    | carried _ _ _ | initElem _ _ | cutValue _ _ | readOf _ _ _ => simp [hasCarriedOrReduce] at hnc
+    | _ =>
+      simp only [hasCarriedOrReduce, hasPart, Bool.or_eq_false_iff] at hnc hnp
+      simp only [SymTerm.evalVal, iha hnc.1 hnp.1, ihb hnc.2 hnp.2, Option.bind_eq_bind]
+      cases a.evalVal env₂ M₀ with
+      | none => rfl
+      | some v1 =>
+        cases b.evalVal env₂ M₀ with
+        | none => rfl
+        | some v2 =>
+          simp only [Option.bind_some]
+          cases v1 <;> cases v2 <;> rfl
+  | app3 f a b c iha ihb ihc =>
+    cases f with
+    | reduce _ _ | wgElemOf _ _ _ | familyReadOf _ _ _ => simp [hasCarriedOrReduce] at hnc
+    | selp =>
+      simp only [hasCarriedOrReduce, hasPart, Bool.or_eq_false_iff] at hnc hnp
+      simp only [SymTerm.evalVal, iha hnc.1.1 hnp.1.1, Option.bind_eq_bind]
+      cases a.evalVal env₂ M₀ with
+      | none => rfl
+      | some va => simp only [Option.bind_some]; split_ifs <;> [exact ihb hnc.1.2 hnp.1.2; exact ihc hnc.2 hnp.2]
+    | _ =>
+      simp only [hasCarriedOrReduce, hasPart, Bool.or_eq_false_iff] at hnc hnp
+      simp [SymTerm.evalVal, iha hnc.1.1 hnp.1.1, ihb hnc.1.2 hnp.1.2, ihc hnc.2 hnp.2]
+
+private theorem iterListEnv_swap_01 (env : Var → Option (Val ℝ)) (k m : Nat) :
+    iterListEnv env [(0, k), (1, m)] = iterListEnv env [(1, m), (0, k)] := by
+  funext x
+  cases x with
+  | iter d => cases d <;> simp [iterListEnv, List.lookup]
+  | _ => rfl
+
+private theorem programPosCmp_refl_equiv : ∀ (d : Nat) (p : List Nat) (it₁ it₂ : List (Nat × Nat)),
+    (∀ j, it₁.lookup j = it₂.lookup j) → programPosCmp d p it₁ p it₂ = .eq
+  | _, [], _, _, _ => rfl
+  | d, a :: r, it₁, it₂, h => by
+    unfold programPosCmp
+    simp only [lt_irrefl, ↓reduceIte]
+    cases r with
+    | nil => rfl
+    | cons b r' =>
+      simp only [h d, lt_irrefl, ↓reduceIte]
+      exact programPosCmp_refl_equiv (d + 1) (b :: r') it₁ it₂ h
+
+private theorem programPosCmp_left_equiv : ∀ (d : Nat) (p₁ p₂ : List Nat) (it₁ it₂ it₃ : List (Nat × Nat)),
+    (∀ j, it₁.lookup j = it₂.lookup j) →
+    programPosCmp d p₁ it₁ p₂ it₃ = programPosCmp d p₁ it₂ p₂ it₃
+  | _, [], [], _, _, _, _ => rfl
+  | _, [], _ :: _, _, _, _, _ => rfl
+  | _, _ :: _, [], _, _, _, _ => rfl
+  | d, a :: r₁, b :: r₂, it₁, it₂, it₃, h => by
+    unfold programPosCmp
+    split_ifs
+    · rfl
+    · rfl
+    · cases r₁ <;> cases r₂
+      · rfl
+      · rfl
+      · rfl
+      · simp only [h d]
+        split_ifs
+        · rfl
+        · rfl
+        · exact programPosCmp_left_equiv (d + 1) _ _ it₁ it₂ it₃ h
+
+private def hasMatchingProxyFence (a : SharedAccessSummary) : Bool :=
+  summary.proxyFences.any fun f =>
+    f.group == a.group &&
+    f.syncPath == a.syncPath &&
+    decide (a.syncOrder < f.syncOrder) &&
+    symTermEq f.guard a.guard &&
+    !hasPart f.guard &&
+    !hasCarriedOrReduce f.guard &&
+    f.iters.all (fun p => !hasCarriedOrReduce p.2) &&
+    ((match f.iters, a.iters with
+      | [(0, ft0)], [(0, at0)] => symTermEq ft0 at0
+      | [(0, ft0), (1, ft1)], [(1, at1), (0, at0)] => symTermEq ft0 at0 && symTermEq ft1 at1
+      | _, _ => false))
+
+private theorem thm_async_eq_engine :
+    summary.sharedAccesses.all (fun a => a.async == a.engine) = true := by decide +kernel
+
+private theorem thm_generic_proxyFences :
+    summary.sharedAccesses.all (fun a => a.async || hasMatchingProxyFence a) = true := by decide +kernel
+
+private theorem hasProxyFenceBeforeEv_of_done
+    {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
+    {a : SharedAccessSummary} {t p : Nat} {iters : List (Nat × Nat)}
+    {c : SyncEv (dSum.numSyncThreads L cid M₀ cuts)}
+    (haMem : a ∈ summary.sharedAccesses)
+    (hocc : ActiveSharedOccExt L cid M₀ cuts a t p iters)
+    (hDone : dSum.EvAtOrAfterDone L cid M₀ cuts a t iters c)
+    (hAsync : a.async = false) :
+    summary.HasProxyFenceBeforeEv L cid M₀ cuts a t iters c := by
+  have heng : a.engine = false := by
+    have h := List.all_eq_true.mp thm_async_eq_engine a haMem
+    simp only [beq_iff_eq] at h; rw [← h, hAsync]
+  rcases hDone with ⟨tag_c, htag_c, htid_c, hrest⟩ | ⟨hengT, _⟩ | ⟨hengT, _⟩
+  · simp only [heng, Bool.false_eq_true, ↓reduceIte] at hrest
+    rcases hrest with ⟨hcp_c, _, hposLe⟩
+    have hmpf : hasMatchingProxyFence a = true := by
+      have h := List.all_eq_true.mp thm_generic_proxyFences a haMem
+      simpa [hAsync] using h
+    obtain ⟨f, hfMem, hfChk⟩ := List.any_eq_true.mp hmpf
+    simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, symTermEq_iff, Bool.not_eq_true'] at hfChk
+    rcases hfChk with ⟨⟨⟨⟨⟨⟨⟨hfGrp, hfPath⟩, hfOrd⟩, hfGrd⟩, hfNoPart⟩, hfNoCR⟩, hfItersNoCR⟩, hfItersMatch⟩
+    obtain ⟨htLt, _, ⟨hmap, hbd⟩, hgrdExt⟩ := hocc
+    refine ⟨tag_c, htag_c, htid_c, hcp_c, f, hfMem, ?_⟩
+    cases hfi : f.iters with
+    | nil => rw [hfi] at hfItersMatch; cases hfItersMatch
+    | cons fp0 frest =>
+      rcases fp0 with ⟨fd0, ft0⟩
+      cases fd0 with
+      | succ _ => rw [hfi] at hfItersMatch; cases hfItersMatch
+      | zero =>
+        cases frest with
+        | nil =>
+          rw [hfi] at hfItersMatch hfItersNoCR
+          cases hai : a.iters with
+          | nil => rw [hai] at hfItersMatch; cases hfItersMatch
+          | cons ap0 arest =>
+            rcases ap0 with ⟨ad0, at0⟩
+            cases ad0 with | succ _ => rw [hai] at hfItersMatch; cases hfItersMatch | zero =>
+            cases arest with | cons _ _ => rw [hai] at hfItersMatch; cases hfItersMatch | nil =>
+            rw [hai] at hfItersMatch hmap hbd
+            simp only [symTermEq_iff] at hfItersMatch
+            refine ⟨iters, hfGrp, ⟨htLt, ?_, ?_⟩, Or.inr ⟨?_, hfOrd⟩, ?_⟩
+            · refine ⟨by rw [hfi, hmap]; rfl, ?_⟩
+              intro d trips k hmemF hmemI
+              rw [hfi] at hmemF; simp only [List.mem_singleton, Prod.mk.injEq] at hmemF
+              rcases hmemF with ⟨rfl, htr⟩; rw [htr]
+              obtain ⟨n, hn, hkn⟩ := hbd 0 at0 k (by simp) hmemI
+              have hnoCR : hasCarriedOrReduce ft0 = false := by
+                have := List.all_eq_true.mp hfItersNoCR (0, ft0) (by simp); simpa using this
+              rw [← hfItersMatch] at hn
+              exact ⟨n, evalIntExt_imp_evalInt hnoCR hn, hkn⟩
+            · have hgrdInt := evalIntExt_imp_evalInt (by rw [← hfGrd]; exact hfNoCR) hgrdExt
+              rw [← hfGrd] at hgrdInt
+              unfold HoldsIn
+              have hcongr := evalVal_noPart_congr (M₀ := M₀) (env₁ := accessValEnv cuts L cid t p iters)
+                (env₂ := iterListEnv (cutThreadEnv cuts L cid t) iters) hfNoCR hfNoPart
+                (fun x hx => by
+                  cases x with
+                  | accessPart => exact absurd rfl hx
+                  | iter d =>
+                    simp only [accessValEnv, iterListEnv]
+                    cases List.lookup d iters <;> simp [cutThreadEnv, withCutVal, threadEnv]
+                  | _ => rfl)
+              unfold evalInt at hgrdInt
+              cases hv : f.guard.evalVal (accessValEnv cuts L cid t p iters) M₀ with
+              | none => rw [hv] at hgrdInt; cases hgrdInt
+              | some v =>
+                rw [hv] at hgrdInt; cases v with
+                | int z =>
+                  simp only [Option.some.injEq] at hgrdInt; subst hgrdInt
+                  rw [← hcongr, hv]
+                | _ => cases hgrdInt
+            · rw [hfPath]; exact programPosCmp_refl_equiv 0 a.syncPath iters iters (fun _ => rfl)
+            · rw [hfPath]; exact hposLe
+        | cons fp1 frest2 =>
+          rcases fp1 with ⟨fd1, ft1⟩
+          cases fd1 with | zero => rw [hfi] at hfItersMatch; cases hfItersMatch | succ fd1' =>
+          cases fd1' with | succ _ => rw [hfi] at hfItersMatch; cases hfItersMatch | zero =>
+          cases frest2 with | cons _ _ => rw [hfi] at hfItersMatch; cases hfItersMatch | nil =>
+          rw [hfi] at hfItersMatch hfItersNoCR
+          cases hai : a.iters with
+          | nil => rw [hai] at hfItersMatch; cases hfItersMatch
+          | cons ap1 arest1 =>
+            rcases ap1 with ⟨ad1, at1⟩
+            cases ad1 with | zero => rw [hai] at hfItersMatch; cases hfItersMatch | succ ad1' =>
+            cases ad1' with | succ _ => rw [hai] at hfItersMatch; cases hfItersMatch | zero =>
+            cases arest1 with | nil => rw [hai] at hfItersMatch; cases hfItersMatch | cons ap0 arest0 =>
+            rcases ap0 with ⟨ad0, at0⟩
+            cases ad0 with | succ _ => rw [hai] at hfItersMatch; cases hfItersMatch | zero =>
+            cases arest0 with | cons _ _ => rw [hai] at hfItersMatch; cases hfItersMatch | nil =>
+            rw [hai] at hfItersMatch hmap hbd
+            simp only [Bool.and_eq_true, symTermEq_iff] at hfItersMatch
+            rcases hfItersMatch with ⟨hft0, hft1⟩
+            cases iters with | nil => simp at hmap | cons q1 rq1 =>
+            cases rq1 with | nil => simp at hmap | cons q0 rq0 =>
+            cases rq0 with | cons _ _ => simp at hmap | nil =>
+            rcases q1 with ⟨dq1, m⟩; rcases q0 with ⟨dq0, k⟩
+            simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at hmap
+            rcases hmap with ⟨rfl, rfl⟩
+            have hEqLook : ∀ j, [(1, m), (0, k)].lookup j = [(0, k), (1, m)].lookup j := by
+              intro j; cases j with | zero => rfl | succ j' => cases j' <;> rfl
+            refine ⟨[(0, k), (1, m)], hfGrp, ⟨htLt, ?_, ?_⟩, Or.inr ⟨?_, hfOrd⟩, ?_⟩
+            · refine ⟨by rw [hfi]; rfl, ?_⟩
+              intro d trips val hmemF hmemI
+              rw [hfi] at hmemF
+              simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmemF hmemI
+              rcases hmemF with ⟨rfl, htr⟩ | ⟨rfl, htr⟩
+              · rw [htr]
+                rcases hmemI with ⟨_, hvEq⟩ | ⟨hbad, _⟩
+                · rw [hvEq]
+                  obtain ⟨n, hn, hkn⟩ := hbd 0 at0 k (by simp) (by simp)
+                  have hnoCR : hasCarriedOrReduce ft0 = false := by
+                    have := List.all_eq_true.mp hfItersNoCR (0, ft0) (by simp); simpa using this
+                  rw [← hft0, ← iterListEnv_swap_01] at hn
+                  exact ⟨n, evalIntExt_imp_evalInt hnoCR hn, hkn⟩
+                · omega
+              · rw [htr]
+                rcases hmemI with ⟨hbad, _⟩ | ⟨_, hvEq⟩
+                · omega
+                · rw [hvEq]
+                  obtain ⟨n, hn, hmn⟩ := hbd 1 at1 m (by simp) (by simp)
+                  have hnoCR : hasCarriedOrReduce ft1 = false := by
+                    have := List.all_eq_true.mp hfItersNoCR (1, ft1) (by simp); simpa using this
+                  rw [← hft1, ← iterListEnv_swap_01] at hn
+                  exact ⟨n, evalIntExt_imp_evalInt hnoCR hn, hmn⟩
+            · have hgrdInt := evalIntExt_imp_evalInt (by rw [← hfGrd]; exact hfNoCR) hgrdExt
+              rw [← hfGrd] at hgrdInt
+              unfold HoldsIn
+              have hcongr := evalVal_noPart_congr (M₀ := M₀)
+                (env₁ := accessValEnv cuts L cid t p [(1, m), (0, k)])
+                (env₂ := iterListEnv (cutThreadEnv cuts L cid t) [(0, k), (1, m)]) hfNoCR hfNoPart
+                (fun x hx => by
+                  rw [iterListEnv_swap_01]
+                  cases x with
+                  | accessPart => exact absurd rfl hx
+                  | iter d =>
+                    simp only [accessValEnv, iterListEnv]
+                    cases List.lookup d [(1, m), (0, k)] <;> simp [cutThreadEnv, withCutVal, threadEnv]
+                  | _ => rfl)
+              unfold evalInt at hgrdInt
+              cases hv : f.guard.evalVal (accessValEnv cuts L cid t p [(1, m), (0, k)]) M₀ with
+              | none => rw [hv] at hgrdInt; cases hgrdInt
+              | some v =>
+                rw [hv] at hgrdInt; cases v with
+                | int z =>
+                  simp only [Option.some.injEq] at hgrdInt; subst hgrdInt
+                  rw [← hcongr, hv]
+                | _ => cases hgrdInt
+            · rw [hfPath]; exact programPosCmp_refl_equiv 0 a.syncPath [(1, m), (0, k)] [(0, k), (1, m)] hEqLook
+            · rw [hfPath]
+              rcases hposLe with hlt | heq
+              · left; rw [← programPosCmp_left_equiv 0 a.syncPath tag_c.path [(1, m), (0, k)] [(0, k), (1, m)] tag_c.iters hEqLook]; exact hlt
+              · right; rw [← programPosCmp_left_equiv 0 a.syncPath tag_c.path [(1, m), (0, k)] [(0, k), (1, m)] tag_c.iters hEqLook]; exact heq
+  · rw [heng] at hengT; cases hengT
+  · rw [heng] at hengT; cases hengT
 
 /-- Non-vacuous intra-CTA shared-memory DRF over `ActiveSharedOccExt` (extended `evalIntExt` guards & trip counts). -/
 theorem shared_drf_ext :
@@ -2533,14 +2963,20 @@ theorem shared_drf_ext :
             BenignSharedOverlap M₀ (accessValEnv cuts L cid t₁ p₁ it₁) (summary.sharedAccesses[i]'hi) addr₁
               (accessValEnv cuts L cid t₂ p₂ it₂) (summary.sharedAccesses[j]'hj) addr₂ := by
   intro i hi j hj hwr L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid t₁ p₁ it₁ t₂ p₂ it₂ hocc₁ hocc₂ hne
-  have ⟨hE, hN, hG1, _, _, _⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
   obtain ⟨P, hbAll, htidAll⟩ := baseEnv_of_safe L M₀ sz s inp cuts cid hSafe hL hpre hcid
   have hT := taggedEq_of_base (M₀ := M₀) hbAll htidAll
   obtain ⟨c₁, hc₁⟩ := access_classified hi
   obtain ⟨c₂, hc₂⟩ := access_classified hj
-  have r₁ := decodeOcc hbAll hT hE hN hG1 (List.getElem_mem hi) hc₁ hocc₁
-  have r₂ := decodeOcc hbAll hT hE hN hG1 (List.getElem_mem hj) hc₂ hocc₂
-  exact pair_safe_roles hT hE hN hG1 hi hj hwr hne r₁ r₂
+  have r₁ := decodeOcc hbAll hT (List.getElem_mem hi) hc₁ hocc₁
+  have r₂ := decodeOcc hbAll hT (List.getElem_mem hj) hc₂ hocc₂
+  rcases pair_safe_roles hT hi hj hwr hne r₁ r₂ with hord | hdisj
+  · left
+    rcases hord with ⟨c, w, hDone, hStart, hBef⟩ | ⟨c, w, hDone, hStart, hBef⟩
+    · exact Or.inl (Or.inr ⟨c, w, hDone, hStart, hBef, fun hAs _ =>
+        hasProxyFenceBeforeEv_of_done (List.getElem_mem hi) hocc₁ hDone hAs⟩)
+    · exact Or.inr (Or.inr ⟨c, w, hDone, hStart, hBef, fun hAs _ =>
+        hasProxyFenceBeforeEv_of_done (List.getElem_mem hj) hocc₂ hDone hAs⟩)
+  · exact Or.inr hdisj
 
 private theorem activeSharedOcc_to_ext {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     {i : Nat} (hi : i < summary.sharedAccesses.length)

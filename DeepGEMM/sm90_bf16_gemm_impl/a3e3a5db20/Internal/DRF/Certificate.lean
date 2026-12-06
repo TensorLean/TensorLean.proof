@@ -51,10 +51,10 @@ theorem shared_drf :
   cases ha₁ : summary.sharedAccesses[i]? with | none => trivial | some a₁ =>
   cases ha₂ : summary.sharedAccesses[j]? with | none => trivial | some a₂ =>
   intro hwr L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
-  have ⟨hE, hN, hG1, _, _, _⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
+  have ⟨hE, _, _, _, _, hW⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
   have htm := htmaps_of_tmaBytesFit (cid := cid) (cuts := cuts) hSafe
   exact dgPersistent_p3_drf2DFast (paramOff := 8) (numSMs := 132) (useAlt := false)
-    (by omega) (by norm_num) (Nat.lt_trans hcid.1 hL.2.2.1) htm hE hN hG1
+    (by omega) (by norm_num) (Nat.lt_trans hcid.1 hL.2.2.1) htm hE hW
     chkInactNoneDrf chkDrf_inact chkSyncRules_inact chkDrf_n1 chkSyncRules_n1 chkDrf_n2 chkSyncRules_n2 chkDrf_n3 chkSyncRules_n3 chkDrf_m1 chkSyncRules_m1 chkDrf_m2 chkSyncRules_m2 chkDrf_m0 chkSyncRules_m0
     i hi j hj hij a₁ a₂ ha₁ ha₂ hwr
 

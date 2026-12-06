@@ -1644,6 +1644,9 @@ private theorem shared_id_eq : ∀ k : Fin 27, (summary.sharedAccesses[k.1]'(by 
 private theorem shared_parts_eq : ∀ k : Fin 27, (summary.sharedAccesses[k.1]'(by rw [summary_len]; exact k.2)).parts = 1 := by
   intro k; fin_cases k <;> rfl
 
+private theorem shared_async_eq : ∀ k : Fin 27, (summary.sharedAccesses[k.1]'(by rw [summary_len]; exact k.2)).async = false := by
+  intro k; fin_cases k <;> rfl
+
 private theorem shared_bytes16_mem : ∀ k : Fin 27,
     (summary.sharedAccesses[k.1]'(by rw [summary_len]; exact k.2)).bytes = 16 →
     k.1 ≠ 10 → k.1 ≠ 25 → k.1 ∈ [2, 3, 4, 11, 13, 14, 16, 17, 19, 20, 22, 23, 26] := by
@@ -2034,6 +2037,8 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
     fun k hk => shared_id_eq ⟨k, hk⟩
   have hp1 : p₁ = 0 := by have := hocc₁.2.1; rw [shared_parts_eq ⟨i, hi⟩] at this; omega
   have hp2 : p₂ = 0 := by have := hocc₂.2.1; rw [shared_parts_eq ⟨j, hj⟩] at this; omega
+  have has₁ : (summary.sharedAccesses[i]'(summary_len ▸ hi)).async = false := shared_async_eq ⟨i, hi⟩
+  have has₂ : (summary.sharedAccesses[j]'(summary_len ▸ hj)).async = false := shared_async_eq ⟨j, hj⟩
   have c₁ := classify_occ hcuts hcid i hi t₁ p₁ it₁ hocc₁
   have c₂ := classify_occ hcuts hcid j hj t₂ p₂ it₂ hocc₂
   cases c₁ with
@@ -2059,10 +2064,10 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
       · left; rw [hb₁, hb₂]
         exact disjoint_aligned4 (sLseAddr0_lt t₁ ht₁) (sLseAddr0_lt t₂ ht₂)
           (by simp [sLseAddr0]) (by simp [sLseAddr0]) (sLseAddr0_inj ht₁ ht₂ hteq)
-    | lseEp1 _ _ _ _ hs₂ _ _ _ _ => left; exact Or.inl (by omega)
-    | maxEp1 _ _ hs₂ _ _ _ _ => left; exact Or.inl (by omega)
-    | maxEp2 _ _ hs₂ _ => left; exact Or.inl (by omega)
-    | lseEp2Rd _ _ hs₂ _ => left; exact Or.inl (by omega)
+    | lseEp1 _ _ _ _ hs₂ _ _ _ _ => left; exact Or.inl ⟨has₁, has₂, by omega⟩
+    | maxEp1 _ _ hs₂ _ _ _ _ => left; exact Or.inl ⟨has₁, has₂, by omega⟩
+    | maxEp2 _ _ hs₂ _ => left; exact Or.inl ⟨has₁, has₂, by omega⟩
+    | lseEp2Rd _ _ hs₂ _ => left; exact Or.inl ⟨has₁, has₂, by omega⟩
     | sO s₂ hs₂ hb₂ ha₂ =>
       right; intro addr₁ addr₂ hev₁ hev₂
       rw [ha₁ p₁] at hev₁; rw [ha₂ p₂] at hev₂
@@ -2072,7 +2077,7 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
       exact disjoint_lt_sep (by omega) (by decide) (by decide) (by omega) (by omega)
   | lseEp1 hid₁ hb₁ heng₁ hgrp₁ hs₁ hd₁ hch₁ hit₁ ha₁ =>
     cases c₂ with
-    | lseEp0 _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl (by omega))
+    | lseEp0 _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl ⟨has₁, has₂, by omega⟩)
     | lseEp1 hid₂ hb₂ heng₂ hgrp₂ _ _ hch₂ hit₂ ha₂ =>
       by_cases hteq : t₁ = t₂
       · subst hteq
@@ -2083,6 +2088,7 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
         have hj6 : j = 6 := by omega
         subst hi5 hj6
         left; right; right; left
+        refine ⟨has₁, has₂, ?_⟩
         rw [hch₁, hch₂]
         exact ⟨heng₁, heng₂, hgrp₁.trans hgrp₂.symm, rfl, by change (127 : Nat) ≠ 176; decide⟩
       · right; intro addr₁ addr₂ hev₁ hev₂
@@ -2099,8 +2105,8 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
       have hlt1 := sLseAddr1_lt t₁ ht₁
       have h4_1 : sLseAddr1 t₁ % 4 = 0 := by simp [sLseAddr1]
       exact disjoint_lt_sep (by omega) (by decide) (by decide) (by omega) (by omega)
-    | maxEp2 _ _ hs₂ _ => left; exact Or.inl (by omega)
-    | lseEp2Rd _ _ hs₂ _ => left; exact Or.inl (by omega)
+    | maxEp2 _ _ hs₂ _ => left; exact Or.inl ⟨has₁, has₂, by omega⟩
+    | lseEp2Rd _ _ hs₂ _ => left; exact Or.inl ⟨has₁, has₂, by omega⟩
     | sO s₂ hs₂ hb₂ ha₂ =>
       right; intro addr₁ addr₂ hev₁ hev₂
       rw [ha₁ p₁] at hev₁; rw [ha₂ p₂] at hev₂
@@ -2110,7 +2116,7 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
       exact disjoint_lt_sep (by omega) (by decide) (by decide) (by omega) (by omega)
   | maxEp1 hid₁ hb₁ hs₁ hd₁ hit₁ hl₁ ha₁ =>
     cases c₂ with
-    | lseEp0 _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl (by omega))
+    | lseEp0 _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl ⟨has₁, has₂, by omega⟩)
     | lseEp1 _ hb₂ _ _ _ _ _ _ ha₂ =>
       right; intro addr₁ addr₂ hev₁ hev₂
       rw [ha₁ p₁] at hev₁; rw [ha₂ p₂] at hev₂
@@ -2129,8 +2135,8 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
         subst hid₁ hid₂ hp1 hp2 hit₁ hit₂; exact hne rfl
       left; rw [hb₁, hb₂]
       apply disjointMod_of_nonoverlap <;> omega
-    | maxEp2 _ _ hs₂ _ => left; exact Or.inl (by omega)
-    | lseEp2Rd _ _ hs₂ _ => left; exact Or.inl (by omega)
+    | maxEp2 _ _ hs₂ _ => left; exact Or.inl ⟨has₁, has₂, by omega⟩
+    | lseEp2Rd _ _ hs₂ _ => left; exact Or.inl ⟨has₁, has₂, by omega⟩
     | sO s₂ hs₂ hb₂ ha₂ =>
       right; intro addr₁ addr₂ hev₁ hev₂
       rw [ha₁ p₁] at hev₁; rw [ha₂ p₂] at hev₂
@@ -2139,9 +2145,9 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
       exact disjoint_lt_sep (by omega) (by decide) (by decide) (by omega) (by omega)
   | maxEp2 hrd₁ hb₁ hs₁ ha₁ =>
     cases c₂ with
-    | lseEp0 _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl (by omega))
-    | lseEp1 _ _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl (by omega))
-    | maxEp1 _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl (by omega))
+    | lseEp0 _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl ⟨has₁, has₂, by omega⟩)
+    | lseEp1 _ _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl ⟨has₁, has₂, by omega⟩)
+    | maxEp1 _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl ⟨has₁, has₂, by omega⟩)
     | maxEp2 hrd₂ _ _ _ => exfalso; rcases hw with h | h <;> [rw [hrd₁] at h; rw [hrd₂] at h] <;> cases h
     | lseEp2Rd hrd₂ _ _ _ => exfalso; rcases hw with h | h <;> [rw [hrd₁] at h; rw [hrd₂] at h] <;> cases h
     | sO s₂ hs₂ hb₂ ha₂ =>
@@ -2152,9 +2158,9 @@ private theorem shared_pair_safe_le (i j : Nat) (hi : i < 27) (hj : j < 27) (hij
       exact disjoint_lt_sep (by omega) (by decide) (by decide) (by omega) (by omega)
   | lseEp2Rd hrd₁ hb₁ hs₁ ha₁ =>
     cases c₂ with
-    | lseEp0 _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl (by omega))
-    | lseEp1 _ _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl (by omega))
-    | maxEp1 _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl (by omega))
+    | lseEp0 _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl ⟨has₁, has₂, by omega⟩)
+    | lseEp1 _ _ _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl ⟨has₁, has₂, by omega⟩)
+    | maxEp1 _ _ _ hd₂ _ _ _ => left; exact Or.inr (Or.inl ⟨has₁, has₂, by omega⟩)
     | maxEp2 hrd₂ _ _ _ => exfalso; rcases hw with h | h <;> [rw [hrd₁] at h; rw [hrd₂] at h] <;> cases h
     | lseEp2Rd hrd₂ _ _ _ => exfalso; rcases hw with h | h <;> [rw [hrd₁] at h; rw [hrd₂] at h] <;> cases h
     | sO s₂ hs₂ hb₂ ha₂ =>

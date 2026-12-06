@@ -64,7 +64,7 @@ theorem shared_drf :
   cases ha₁ : summary.sharedAccesses[i]? with | none => trivial | some a₁ =>
   cases ha₂ : summary.sharedAccesses[j]? with | none => trivial | some a₂ =>
   intro hwr L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
-  have ⟨hE, hN, hG1, _, _, _⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
+  have ⟨hE, _, _, _, _, hW⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
   have htm := htmaps_of_checkTmapValsLaid (cid := cid) (cuts := cuts) hSafe.2.2.2.1 tmap_vals_laid
   dsimp only [LoweredSpec.of, MemSpec.of, memSpec, CUDA.flash_attention_3.src.hopper.flash_bwd_kernel_sm90.FlashAttnBwdSm90_spec] at hpre
   have h20 := eval_of_getElem?_holds hpre.2 (k := 20) rfl
@@ -88,7 +88,7 @@ theorem shared_drf :
   have ⟨zLoA, hzLoA, hLoA0, hLoA1⟩ := evalInt_of_isW32BoundedExpr (cid := cid) (M₀ := M₀) (cuts := cuts) hL.1 hL.2.2.2.2.2 (Nat.lt_trans hcid.1 hL.2.2.1) (Nat.lt_trans hcid.2.1 hL.2.2.2.1) (Nat.lt_trans hcid.2.2 hL.2.2.2.2.1) hL.2.2.1 hL.2.2.2.1 hL.2.2.2.2.1 (by simp [memSpec, MemSpec.of]) (by simp [memSpec, MemSpec.of]) (by simp [memSpec, MemSpec.of]) hParams (lt14) (by decide +kernel)
   have ⟨zLoSh, hzLoSh, _, _, hLoShLo, hLoShHi⟩ := evalInt_shr_s32_6_bounds hzLoA hLoA0 hLoA1
   have hLo := evalInt_max_s32_zero_bounds hzLoSh hLoShLo hLoShHi
-  exact causalMaxShr_trackedSharedDRF_at htm hNeg hHi hLo hE hN hG1 chkAllDrf
+  exact causalMaxShr_trackedSharedDRF_at htm hNeg hHi hLo hE hW chkAllDrf
     i hi j hj hij a₁ a₂ ha₁ ha₂ hwr
 
 private def tileModeSpecs : List TileModeDrf.TileModeSpec := [

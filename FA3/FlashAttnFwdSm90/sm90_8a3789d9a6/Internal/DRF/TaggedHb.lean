@@ -61,7 +61,7 @@ def opIsSym : SyncOpSym → Bool
   | .barSync _ _ => true
   | _ => false
 
-def checkPlaces (ctx : ACtx) : List SyncItemSummary → List (Nat × Nat) → List Nat → Bool
+def checkPlaces (ctx : ACtx) : List SyncItemSummary → List (Nat × Nat × Bool) → List Nat → Bool
   | [], [], [] => true
   | .op _ place grd op _ :: rest, exP, exC =>
     if isNoopOp op then checkPlaces ctx rest exP exC
@@ -70,8 +70,8 @@ def checkPlaces (ctx : ACtx) : List SyncItemSummary → List (Nat × Nat) → Li
       | some (.const 0) => checkPlaces ctx rest exP exC
       | some (.const 1) =>
         match exP with
-        | (p, c) :: pRest =>
-          if place == p && opEmitCount op == c then
+        | (p, c, rel) :: pRest =>
+          if place == p && opEmitCount op == c && op.ctaReleasing == rel then
             if opHasCopy op then
               match exC with
               | pc :: cRest => place == pc && checkPlaces ctx rest pRest cRest
@@ -91,7 +91,7 @@ def checkPlacesPre : List SyncItemSummary → List (Nat × Nat) → Bool
       | .const 0 => checkPlacesPre rest exP
       | .const 1 =>
         match exP with
-        | (p, c) :: pRest => place == p && opEmitCount op == c && checkPlacesPre rest pRest
+        | (p, c) :: pRest => place == p && opEmitCount op == c && op.ctaReleasing && checkPlacesPre rest pRest
         | [] => false
       | _ => false
   | _, _ => false
@@ -159,6 +159,44 @@ def placesPost (gi : Nat) (sEnd : Nat) : List (Nat × Nat) :=
   else if gi == 2 then [(27, 1)]
   else []
 
+def placesHeadRel (gi : Nat) (s0 : Nat) : List (Nat × Nat × Bool) :=
+  if gi == 0 then
+    [(2 + s0, 1, true), (4 + s0, 1, true), (6 + s0, 1, false),
+     (8 + s0, 1, true), (10 + s0, 1, true), (12 + s0, 1, false),
+     (14, 2, true), (16, 1, true), (17, 1, false), (18, 1, true)]
+  else if gi == 1 then [(2, 2, true), (4, 1, true)]
+  else if gi == 2 then [(1, 1, true)]
+  else if gi == 3 || gi == 5 then [(1, 1, true), (2 + s0, 1, true), (11, 1, false), (14, 1, true), (16 + s0, 1, true)]
+  else [(1, 1, true), (2 + s0, 1, true), (11, 1, false), (14, 1, true)]
+
+def placesInnerRel (gi : Nat) (sCur sNext : Nat) : List (Nat × Nat × Bool) :=
+  if gi == 0 then
+    [(sNext, 1, true), (2 + sNext, 1, true), (4 + sNext, 1, false),
+     (6 + sNext, 1, true), (8 + sNext, 1, true), (10 + sNext, 1, false),
+     (12 + sCur, 1, true), (14 + sCur, 1, true), (16 + sCur, 1, true), (18, 2, true), (19 + sCur, 1, true)]
+  else if gi == 1 || gi == 2 then
+    [(sCur, 1, true), (2 + sCur, 1, true), (4 + sCur, 1, true), (6, 2, true)]
+  else if gi == 3 then
+    [(sNext, 1, true), (2, 2, true), (10, 1, false), (13 + sCur, 1, true), (28, 1, false), (31, 1, true), (32, 1, true), (34 + sNext, 1, true), (40, 1, true), (42 + sCur, 1, true)]
+  else if gi == 4 then
+    [(sNext, 1, true), (2, 2, true), (10, 1, false), (13 + sCur, 1, true), (28, 1, false), (31, 1, true), (32, 1, true), (38, 1, true), (40 + sCur, 1, true)]
+  else if gi == 5 then
+    [(0, 2, true), (8, 1, false), (24, 1, false), (27, 1, true), (28, 1, true), (30 + sNext, 1, true), (36, 1, true), (38 + sCur, 1, true)]
+  else
+    [(0, 2, true), (8, 1, false), (24, 1, false), (27, 1, true), (28, 1, true), (34, 1, true), (36 + sCur, 1, true)]
+
+def placesTailRel (gi : Nat) (sL : Nat) : List (Nat × Nat × Bool) :=
+  if gi == 0 then [(20 + sL, 1, true), (22 + sL, 1, true), (24 + sL, 1, true), (26, 2, true), (27 + sL, 1, true)]
+  else if gi == 1 then [(6 + sL, 1, true), (8 + sL, 1, true), (10 + sL, 1, true), (12, 2, true)]
+  else if gi == 2 then [(3 + sL, 1, true), (5 + sL, 1, true), (7 + sL, 1, true), (9, 2, true)]
+  else if gi == 3 || gi == 5 then [(23, 1, true), (24 + sL, 1, true), (39, 1, false), (46, 1, true), (48 + sL, 1, true), (82, 2, true), (83, 1, true)]
+  else if gi == 4 || gi == 6 then [(21, 1, true), (22 + sL, 1, true), (37, 1, false), (44, 1, true), (46 + sL, 1, true), (80, 2, true), (81, 1, true)]
+  else if gi == 7 then [(21, 1, true), (22 + sL, 1, true), (37, 1, false), (44, 1, true), (46 + sL, 1, true), (80, 2, true), (81, 1, true), (84, 2, true), (86, 1, true)]
+  else [(21, 1, true), (22 + sL, 1, true), (37, 1, false), (44, 1, true), (46 + sL, 1, true), (80, 2, true), (81, 1, true), (84, 2, true)]
+
+def placesAllRel (ps : List (Nat × Nat)) : List (Nat × Nat × Bool) :=
+  ps.map fun (p, c) => (p, c, true)
+
 def checkGroupPlaces (gi : Nat) : Bool :=
   match dSum.groups[gi]? with
   | none => false
@@ -198,10 +236,10 @@ def checkGroupPlaces (gi : Nat) : Bool :=
                                    nMod4 := nMod4, kMod2 := kMod2, b0Mod4 := b0Mod4, tidZero := (gi == 0) }
                let s0 := b0Mod4 % 2
                let sL := (b0Mod4 + nMod4 + 3) % 2
-               checkPlaces ctx head (placesHead gi s0) (copyPlacesHead gi s0) &&
+               checkPlaces ctx head (placesHeadRel gi s0) (copyPlacesHead gi s0) &&
                evalAC ctx grd1 == some (.const (if isN1 then 0 else 1)) &&
                (isN1 || evalAC ctx trp1 == some (mkLin ctx 0 1 0 0 0 0 (-1))) &&
-               checkPlaces ctx tail (placesTail gi sL) []) &&
+               checkPlaces ctx tail (placesTailRel gi sL) []) &&
         ([0, 1].all fun nMod2 =>
          [0, 1, 2, 3].all fun b0Mod4 =>
            if nMod2 == 0 && b0Mod4 % 2 != 0 then true
@@ -211,7 +249,7 @@ def checkGroupPlaces (gi : Nat) : Bool :=
                                  nMod4 := nMod2, b0Mod4 := b0Mod4, mMod4 := mMod4, tidZero := (gi == 0) }
              let sCur := (b0Mod4 + mMod4) % 2
              let sNext := (b0Mod4 + mMod4 + 1) % 2
-             checkPlaces ctx inner (placesInner gi sCur sNext) (copyPlacesInner gi sNext)) &&
+             checkPlaces ctx inner (placesInnerRel gi sCur sNext) (copyPlacesInner gi sNext)) &&
         ([false, true].all fun isT0 =>
          [false, true].all fun isN1 =>
          [0, 1].all fun nMod2 =>
@@ -224,15 +262,27 @@ def checkGroupPlaces (gi : Nat) : Bool :=
                  let ctx : ACtx := { isT0 := isT0, isN1 := isN1, hasNMod4 := false, hasKMod2 := true, hasEnd := true,
                                      hasIter0 := false, hasIter1 := false,
                                      nMod4 := nMod2, tMod2 := tMod2, bEndMod4 := bEndMod4, tidZero := (gi == 0) }
-                 checkPlaces ctx post (placesPost gi (bEndMod4 % 2)) [])
+                 checkPlaces ctx post (placesAllRel (placesPost gi (bEndMod4 % 2))) [])
 
 theorem thm_places_all : (List.range 9).all checkGroupPlaces = true := by decide +kernel
 
 def expandPlaces (t : Nat) (pfx : List Nat) (iters : List (Nat × Nat)) (ps : List (Nat × Nat)) : List SyncActTag :=
-  ps.flatMap fun (pl, c) => List.replicate c ⟨t, pfx ++ [pl], iters, false⟩
+  ps.flatMap fun (pl, c) => List.replicate c ⟨t, pfx ++ [pl], iters, false, true⟩
+
+def expandPlacesRel (t : Nat) (pfx : List Nat) (iters : List (Nat × Nat)) (ps : List (Nat × Nat × Bool)) : List SyncActTag :=
+  ps.flatMap fun (pl, c, rel) => List.replicate c ⟨t, pfx ++ [pl], iters, false, rel⟩
+
+theorem expandPlacesRel_allRel (t : Nat) (pfx : List Nat) (iters : List (Nat × Nat)) (ps : List (Nat × Nat)) :
+    expandPlacesRel t pfx iters (placesAllRel ps) = expandPlaces t pfx iters ps := by
+  induction ps with
+  | nil => rfl
+  | cons hd tl ih =>
+    rcases hd with ⟨pl, c⟩
+    simp only [expandPlacesRel, placesAllRel, expandPlaces, List.map_cons, List.flatMap_cons]
+    exact congrArg (List.replicate c ⟨t, pfx ++ [pl], iters, false, true⟩ ++ ·) ih
 
 def expandCopyPlaces (t : Nat) (pfx : List Nat) (iters : List (Nat × Nat)) (cs : List Nat) : List (List SyncActTag) :=
-  cs.map fun pl => List.replicate 2 ⟨t, pfx ++ [pl], iters, true⟩
+  cs.map fun pl => List.replicate 2 ⟨t, pfx ++ [pl], iters, true, true⟩
 
 theorem evalItemsTaggedExt_cons (folds : List CarriedFoldSpec) (hasRed : Bool)
     (t : Nat) (env : Var → Option (Val ℝ)) (M₀ : Mem ℝ) (pfx : List Nat) (iters : List (Nat × Nat))
@@ -286,8 +336,8 @@ private theorem op_tagged_shape (t site pl : Nat) (grd : SymTerm) (op : SyncOpSy
     (hgrd : evalIntExt dSum.carriedFolds true (iterListEnv env iters) M₀ grd = some 1)
     (hno : isNoopOp op = false) (hns : opIsSym op = false) :
     let res := evalItemsTaggedExt dSum.carriedFolds true t env M₀ pfx iters [.op site pl grd op num]
-    res.1.map (·.1) = List.replicate (opEmitCount op) ⟨t, pfx ++ [pl], iters, false⟩ ∧
-    res.2.map (·.map (·.1)) = (if opHasCopy op then [List.replicate 2 ⟨t, pfx ++ [pl], iters, true⟩] else []) ∧
+    res.1.map (·.1) = List.replicate (opEmitCount op) ⟨t, pfx ++ [pl], iters, false, op.ctaReleasing⟩ ∧
+    res.2.map (·.map (·.1)) = (if opHasCopy op then [List.replicate 2 ⟨t, pfx ++ [pl], iters, true, true⟩] else []) ∧
     (∀ x ∈ res.1, x.2.2.2 = false) := by
   cases op <;> simp only [isNoopOp, opIsSym, Bool.true_eq_false] at hno hns <;>
     simp [evalItemsTaggedExt, hgrd, opEmitCount, opHasCopy, List.replicate]
@@ -296,15 +346,15 @@ theorem checkPlaces_sound {P : FwdParams} {k m t : Nat} {ctx : ACtx}
     {env : Var → Option (Val ℝ)} {M₀ : Mem ℝ} {pfx : List Nat} {iters : List (Nat × Nat)}
     (hc : ACtxMatches P k m t ctx)
     (he : EnvMatches P k m t ctx (iterListEnv env iters) (evalCarried dSum.carriedFolds (iterListEnv env iters) M₀) true)
-    {items : List SyncItemSummary} {exP : List (Nat × Nat)} {exC : List Nat}
+    {items : List SyncItemSummary} {exP : List (Nat × Nat × Bool)} {exC : List Nat}
     (hchk : checkPlaces ctx items exP exC = true) :
     let res := evalItemsTaggedExt dSum.carriedFolds true t env M₀ pfx iters items
-    res.1.map (·.1) = expandPlaces t pfx iters exP ∧
+    res.1.map (·.1) = expandPlacesRel t pfx iters exP ∧
     res.2.map (·.map (·.1)) = expandCopyPlaces t pfx iters exC ∧
     (∀ x ∈ res.1, x.2.2.2 = false) := by
   induction items generalizing exP exC with
   | nil =>
-    cases exP <;> cases exC <;> simp [checkPlaces, evalItemsTaggedExt, expandPlaces, expandCopyPlaces] at hchk ⊢
+    cases exP <;> cases exC <;> simp [checkPlaces, evalItemsTaggedExt, expandPlacesRel, expandCopyPlaces] at hchk ⊢
   | cons hd tl ih =>
     cases hd with
     | loop _ _ _ _ _ _ _ => simp [checkPlaces] at hchk
@@ -339,11 +389,11 @@ theorem checkPlaces_sound {P : FwdParams} {k m t : Nat} {ctx : ACtx}
                   cases exP with
                   | nil => cases hchk
                   | cons pc pRest =>
-                    rcases pc with ⟨p, c⟩
+                    rcases pc with ⟨p, c, rel⟩
                     dsimp only at hchk
                     split_ifs at hchk with hpc hcp
                     · simp only [Bool.and_eq_true, beq_iff_eq] at hpc
-                      rcases hpc with ⟨rfl, rfl⟩
+                      rcases hpc with ⟨⟨rfl, rfl⟩, rfl⟩
                       cases exC with
                       | nil => cases hchk
                       | cons cpl cRest =>
@@ -354,18 +404,18 @@ theorem checkPlaces_sound {P : FwdParams} {k m t : Nat} {ctx : ACtx}
                         dsimp only at h1 h2
                         rw [evalItemsTaggedExt_cons]
                         refine ⟨?_, ?_, ?_⟩
-                        · simp [List.map_append, h1.1, h2.1, expandPlaces]
+                        · simp [List.map_append, h1.1, h2.1, expandPlacesRel]
                         · simp [List.map_append, h1.2.1, h2.2.1, hcp, expandCopyPlaces]
                         · intro x hx; rw [List.mem_append] at hx
                           rcases hx with hxa | hxb; exact h1.2.2 x hxa; exact h2.2.2 x hxb
                     · simp only [Bool.and_eq_true, beq_iff_eq] at hpc
-                      rcases hpc with ⟨rfl, rfl⟩
+                      rcases hpc with ⟨⟨rfl, rfl⟩, rfl⟩
                       have h1 := op_tagged_shape t site pl grd op num env M₀ pfx iters hzg' (by simp [hno]) (by simp [hsym])
                       have h2 := ih hchk
                       dsimp only at h1 h2
                       rw [evalItemsTaggedExt_cons]
                       refine ⟨?_, ?_, ?_⟩
-                      · simp [List.map_append, h1.1, h2.1, expandPlaces]
+                      · simp [List.map_append, h1.1, h2.1, expandPlacesRel]
                       · simp [List.map_append, h1.2.1, h2.2.1, hcp, expandCopyPlaces]
                       · intro x hx; rw [List.mem_append] at hx
                         rcases hx with hxa | hxb; exact h1.2.2 x hxa; exact h2.2.2 x hxb
@@ -421,7 +471,7 @@ theorem checkPlacesPre_sound {t : Nat} {env : Var → Option (Val ℝ)} {M₀ : 
                 | cons pc pRest =>
                   rcases pc with ⟨p, c⟩
                   simp only [Bool.and_eq_true, beq_iff_eq] at hchk
-                  rcases hchk with ⟨⟨rfl, rfl⟩, hchk2⟩
+                  rcases hchk with ⟨⟨⟨rfl, rfl⟩, hrel⟩, hchk2⟩
                   have hzg1 : evalIntExt dSum.carriedFolds true (iterListEnv env []) M₀ (.const 1) = some 1 := by
                     simp [evalIntExt, evalValExt, evalValWith]
                   have h1 := op_tagged_shape t site pl (.const 1) op num env M₀ [] [] hzg1 (by simp [hno]) hns
@@ -429,7 +479,7 @@ theorem checkPlacesPre_sound {t : Nat} {env : Var → Option (Val ℝ)} {M₀ : 
                   dsimp only at h1 h2
                   rw [evalItemsTaggedExt_cons]
                   refine ⟨?_, ?_, ?_⟩
-                  · simp [List.map_append, h1.1, h2.1, expandPlaces]
+                  · simp [List.map_append, h1.1, h2.1, hrel, expandPlaces]
                   · have hc2 : (evalItemsTaggedExt dSum.carriedFolds true t env M₀ [] [] [.op site pl (.const 1) op num]).2 = [] := by
                       have hlen := congrArg List.length h1.2.1; simp [hnc] at hlen; exact hlen
                     simp [hc2, h2.2.1]
@@ -451,10 +501,10 @@ theorem checkPlacesPre_sound {t : Nat} {env : Var → Option (Val ℝ)} {M₀ : 
 def ctaTileTags (gi t N k : Nat) : List SyncActTag :=
   let p0 := l0Place gi; let p1 := l1Place gi
   let s0 := (k * N) % 2; let sL := (k * N + (N - 1)) % 2
-  expandPlaces t [p0] [(0, k)] (placesHead gi s0) ++
+  expandPlacesRel t [p0] [(0, k)] (placesHeadRel gi s0) ++
   (List.range (N - 1)).flatMap (fun m =>
-    expandPlaces t [p0, p1] [(1, m), (0, k)] (placesInner gi ((k * N + m) % 2) ((k * N + m + 1) % 2))) ++
-  expandPlaces t [p0] [(0, k)] (placesTail gi sL)
+    expandPlacesRel t [p0, p1] [(1, m), (0, k)] (placesInnerRel gi ((k * N + m) % 2) ((k * N + m + 1) % 2))) ++
+  expandPlacesRel t [p0] [(0, k)] (placesTailRel gi sL)
 
 def ctaProgTags (gi t T N : Nat) : List SyncActTag :=
   expandPlaces t [] [] (placesPre gi) ++
@@ -535,7 +585,7 @@ theorem eval_groupTags_eq {P : FwdParams} {env : Var → Option (Val ℝ)} {M₀
           envMatches_of_base (baseEnv_iterListEnv hb []) htid (fun h => by simp [ctxP] at h) (fun h => by simp [ctxP] at h) rfl rfl (by omega)
         have hS := checkPlaces_sound (pfx := []) hcP heP hp5
         have hm2 : (P.T * P.N) % 4 % 2 = (P.T * P.N) % 2 := Nat.mod_mod_of_dvd _ (by decide)
-        refine ⟨by simpa [hm2] using hS.1, ?_, hS.2.2⟩
+        refine ⟨by simpa [hm2, expandPlacesRel_allRel] using hS.1, ?_, hS.2.2⟩
         have hlen := congrArg List.length hS.2.1; simp [expandCopyPlaces] at hlen; exact hlen
       -- Outer loop
       have hOuter :
@@ -614,7 +664,7 @@ theorem eval_groupTags_eq {P : FwdParams} {env : Var → Option (Val ℝ)} {M₀
             have hInner :
                 let res := evalItemsTaggedExt dSum.carriedFolds true tid env M₀ [l0Place gi] [(0, k)] [.loop 1 site1 (l1Place gi) grd1 trp1 hint1 inner]
                 res.1.map (·.1) = (List.range (P.N - 1)).flatMap (fun m =>
-                  expandPlaces tid [l0Place gi, l1Place gi] [(1, m), (0, k)] (placesInner gi ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2))) ∧
+                  expandPlacesRel tid [l0Place gi, l1Place gi] [(1, m), (0, k)] (placesInnerRel gi ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2))) ∧
                 res.2.map (·.map (·.1)) = (if gi = 0 then (List.range (P.N - 1)).flatMap (fun m =>
                   expandCopyPlaces 0 [53, 19] [(1, m), (0, k)] (copyPlacesInner 0 ((k * P.N + m + 1) % 2))) else []) ∧
                 (∀ x ∈ res.1, x.2.2.2 = false) := by
@@ -635,7 +685,7 @@ theorem eval_groupTags_eq {P : FwdParams} {env : Var → Option (Val ℝ)} {M₀
                   rw [mkLin_evalZ hcM] at h1; have := P.hN_pos; omega
                 have hInnM : ∀ m < P.N - 1,
                     let res := evalItemsTaggedExt dSum.carriedFolds true tid env M₀ [l0Place gi, l1Place gi] [(1, m), (0, k)] inner
-                    res.1.map (·.1) = expandPlaces tid [l0Place gi, l1Place gi] [(1, m), (0, k)] (placesInner gi ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2)) ∧
+                    res.1.map (·.1) = expandPlacesRel tid [l0Place gi, l1Place gi] [(1, m), (0, k)] (placesInnerRel gi ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2)) ∧
                     res.2.map (·.map (·.1)) = (if gi = 0 then expandCopyPlaces 0 [53, 19] [(1, m), (0, k)] (copyPlacesInner 0 ((k * P.N + m + 1) % 2)) else []) ∧
                     (∀ x ∈ res.1, x.2.2.2 = false) := by
                   intro m hm
@@ -895,19 +945,19 @@ theorem preTags_length (gi t : Nat) (hgi : gi < 9) :
 theorem headR_length (gi N k : Nat) (hgi : gi < 9) : (stripR (headR gi N k)).length = headLen gi := by
   interval_cases gi <;> rfl
 theorem headTags_length (gi t p0 k s0 : Nat) (hgi : gi < 9) :
-    (expandPlaces t [p0] [(0, k)] (placesHead gi s0)).length = headLen gi := by
+    (expandPlacesRel t [p0] [(0, k)] (placesHeadRel gi s0)).length = headLen gi := by
   interval_cases gi <;> rfl
 
 theorem innerR_length (gi N k m : Nat) (hgi : gi < 9) : (stripR (innerR gi N k m)).length = innerLen gi := by
   interval_cases gi <;> rfl
 theorem innerTags_length (gi t p0 p1 k m sC sN : Nat) (hgi : gi < 9) :
-    (expandPlaces t [p0, p1] [(1, m), (0, k)] (placesInner gi sC sN)).length = innerLen gi := by
+    (expandPlacesRel t [p0, p1] [(1, m), (0, k)] (placesInnerRel gi sC sN)).length = innerLen gi := by
   interval_cases gi <;> rfl
 
 theorem tailR_length (gi N k : Nat) (hgi : gi < 9) : (stripR (tailR gi N k)).length = tailLen gi := by
   interval_cases gi <;> rfl
 theorem tailTags_length (gi t p0 k sL : Nat) (hgi : gi < 9) :
-    (expandPlaces t [p0] [(0, k)] (placesTail gi sL)).length = tailLen gi := by
+    (expandPlacesRel t [p0] [(0, k)] (placesTailRel gi sL)).length = tailLen gi := by
   interval_cases gi <;> rfl
 
 def tileR (gi N k : Nat) : List (SyncAct × ℤ) :=
@@ -970,33 +1020,49 @@ abbrev EvInfo.ev {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     (e : EvInfo L cid M₀ cuts tid idx tag act num) : SyncEv (dSum.numSyncThreads L cid M₀ cuts) :=
   (⟨tid, e.htLt⟩, idx)
 
+abbrev MemBefore (L : Launch ℝ) (cid : Dim3) (M₀ : Mem ℝ) (cuts : CutVal)
+    (e₁ e₂ : SyncEv (dSum.numSyncThreads L cid M₀ cuts)) : Prop :=
+  (dSum.syncModel L cid M₀ cuts).BeforeWhen (dSum.syncPlan L cid M₀ cuts)
+    (dSum.memPhaseAllow L cid M₀ cuts) e₁ e₂
+
 theorem evInfo_prog_lt {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     {tid idx₁ idx₂ : Nat} {tag₁ tag₂ : SyncActTag} {act₁ act₂ : SyncAct} {n₁ n₂ : ℤ}
     (e₁ : EvInfo L cid M₀ cuts tid idx₁ tag₁ act₁ n₁)
     (e₂ : EvInfo L cid M₀ cuts tid idx₂ tag₂ act₂ n₂)
     (hlt : idx₁ < idx₂) :
-    (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) e₁.ev e₂.ev := by
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
   have hlen : idx₂ < ((dSum.syncModel L cid M₀ cuts).prog ⟨tid, e₁.htLt⟩).length := by
     have ha := e₂.hact; unfold SyncModel.act at ha
     exact (List.getElem?_eq_some_iff.mp ha).1
-  exact SyncModel.before_of_prog_lt ⟨tid, e₁.htLt⟩ hlt hlen
+  exact SyncModel.BeforeWhen.of_prog hlt hlen
 
-theorem evInfo_hop {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
+theorem evInfo_prog_le {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
+    {tid idx₁ idx₂ : Nat} {tag₁ tag₂ : SyncActTag} {act₁ act₂ : SyncAct} {n₁ n₂ : ℤ}
+    (e₁ : EvInfo L cid M₀ cuts tid idx₁ tag₁ act₁ n₁)
+    (e₂ : EvInfo L cid M₀ cuts tid idx₂ tag₂ act₂ n₂)
+    (hle : idx₁ ≤ idx₂) :
+    e₁.ev = e₂.ev ∨ MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  rcases Nat.eq_or_lt_of_le hle with rfl | hlt
+  · exact Or.inl rfl
+  · exact Or.inr (evInfo_prog_lt e₁ e₂ hlt)
+
+theorem evInfo_hop_eq {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : CutVal}
     {tid₁ idx₁ tid₂ idx₂ o amt : Nat} {tag₁ tag₂ : SyncActTag} {act₂ : SyncAct} {n₁ n₂ : ℤ}
-    (hE : (dSum.syncModel L cid M₀ cuts).Exact (dSum.syncPlan L cid M₀ cuts))
-    (hN : (dSum.syncModel L cid M₀ cuts).Enough (dSum.syncPlan L cid M₀ cuts))
-    (hG1 : (dSum.syncModel L cid M₀ cuts).NoEarlyArrival (dSum.syncPlan L cid M₀ cuts))
     (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib o amt) n₁)
     (e₂ : EvInfo L cid M₀ cuts tid₂ idx₂ tag₂ act₂ n₂)
+    (hrel : tag₁.releasing = true) (ht₂ : tid₂ < 384)
     (hw : (∃ p, act₂ = .waitParity o p) ∨ act₂ = .waitRound o)
-    (hle : n₁ ≤ n₂) :
-    (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) e₁.ev e₂.ev := by
+    (heq : n₁ = n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
   have hc : (dSum.syncModel L cid M₀ cuts).contribObj? e₁.ev = some o := by
     unfold SyncModel.contribObj? SyncModel.actAt; rw [e₁.hact]
   have hw' : (dSum.syncModel L cid M₀ cuts).waitObj? e₂.ev = some o := by
     unfold SyncModel.waitObj? SyncModel.actAt; rw [e₂.hact]
     rcases hw with ⟨p, rfl⟩ | rfl <;> rfl
-  exact SyncModel.before_of_contrib_wait_le hE hN hG1 hc hw' (by rw [e₁.hnum, e₂.hnum]; exact hle)
+  have hallow : dSum.memPhaseAllow L cid M₀ cuts e₁.ev e₂.ev := by
+    refine ⟨fun _ => ht₂, fun tag ht => ?_⟩
+    rw [e₁.htag] at ht; cases ht; exact hrel
+  exact SyncModel.BeforeWhen.of_contrib_eq_wait hc hw' (by rw [e₁.hnum, e₂.hnum]; exact heq) hallow
 
 /-! ### CTA & Copy event lookup theorems -/
 
@@ -1042,7 +1108,7 @@ theorem ctaHead_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ
     (hT : TaggedEq P L cid M₀ cuts) {t k j : Nat} (ht : t < 384) (hk : k < P.T)
     (hj : j < headLen (groupIdxOfTid t))
     {tag : SyncActTag} {act : SyncAct} {num : ℤ}
-    (htag : (expandPlaces t [l0Place (groupIdxOfTid t)] [(0, k)] (placesHead (groupIdxOfTid t) ((k * P.N) % 2)))[j]? = some tag)
+    (htag : (expandPlacesRel t [l0Place (groupIdxOfTid t)] [(0, k)] (placesHeadRel (groupIdxOfTid t) ((k * P.N) % 2)))[j]? = some tag)
     (hact : (stripR (headR (groupIdxOfTid t) P.N k))[j]? = some (act, num)) :
     EvInfo L cid M₀ cuts t (preLen (groupIdxOfTid t) + k * tileLen (groupIdxOfTid t) P.N + j) tag act num := by
   set gi := groupIdxOfTid t
@@ -1074,8 +1140,8 @@ theorem ctaInner_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem �
     (hT : TaggedEq P L cid M₀ cuts) {t k m j : Nat} (ht : t < 384) (hk : k < P.T) (hm : m < P.N - 1)
     (hj : j < innerLen (groupIdxOfTid t))
     {tag : SyncActTag} {act : SyncAct} {num : ℤ}
-    (htag : (expandPlaces t [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t)] [(1, m), (0, k)]
-               (placesInner (groupIdxOfTid t) ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2)))[j]? = some tag)
+    (htag : (expandPlacesRel t [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t)] [(1, m), (0, k)]
+               (placesInnerRel (groupIdxOfTid t) ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2)))[j]? = some tag)
     (hact : (stripR (innerR (groupIdxOfTid t) P.N k m))[j]? = some (act, num)) :
     EvInfo L cid M₀ cuts t
       (preLen (groupIdxOfTid t) + k * tileLen (groupIdxOfTid t) P.N + headLen (groupIdxOfTid t) +
@@ -1112,11 +1178,11 @@ theorem ctaInner_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem �
     rw [List.getElem?_append_left (by rw [hfl]; nlinarith)]
     rw [flatMap_getElem?_const P.T (tileLen gi P.N) _ (fun i _ => ctaTileTags_length gi t P.N i hgi) hk hOff]
     unfold ctaTileTags
-    have hhead : (expandPlaces t [l0Place gi] [(0, k)] (placesHead gi ((k * P.N) % 2))).length = headLen gi :=
+    have hhead : (expandPlacesRel t [l0Place gi] [(0, k)] (placesHeadRel gi ((k * P.N) % 2))).length = headLen gi :=
       headTags_length gi t _ k _ hgi
     have hflI : ((List.range (P.N - 1)).flatMap fun m =>
-        expandPlaces t [l0Place gi, l1Place gi] [(1, m), (0, k)]
-          (placesInner gi ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2))).length = (P.N - 1) * innerLen gi :=
+        expandPlacesRel t [l0Place gi, l1Place gi] [(1, m), (0, k)]
+          (placesInnerRel gi ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2))).length = (P.N - 1) * innerLen gi :=
       flatMap_length_const (P.N - 1) (innerLen gi) _ (fun i _ => innerTags_length gi t _ _ k i _ _ hgi)
     rw [List.getElem?_append_left (by rw [List.length_append, hhead, hflI]; nlinarith)]
     rw [List.getElem?_append_right (by rw [hhead]; omega), hhead, Nat.add_assoc, Nat.add_sub_cancel_left]
@@ -1128,8 +1194,8 @@ theorem ctaTail_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ
     (hT : TaggedEq P L cid M₀ cuts) {t k j : Nat} (ht : t < 384) (hk : k < P.T)
     (hj : j < tailLen (groupIdxOfTid t))
     {tag : SyncActTag} {act : SyncAct} {num : ℤ}
-    (htag : (expandPlaces t [l0Place (groupIdxOfTid t)] [(0, k)]
-               (placesTail (groupIdxOfTid t) ((k * P.N + (P.N - 1)) % 2)))[j]? = some tag)
+    (htag : (expandPlacesRel t [l0Place (groupIdxOfTid t)] [(0, k)]
+               (placesTailRel (groupIdxOfTid t) ((k * P.N + (P.N - 1)) % 2)))[j]? = some tag)
     (hact : (stripR (tailR (groupIdxOfTid t) P.N k))[j]? = some (act, num)) :
     EvInfo L cid M₀ cuts t
       (preLen (groupIdxOfTid t) + k * tileLen (groupIdxOfTid t) P.N + headLen (groupIdxOfTid t) +
@@ -1165,11 +1231,11 @@ theorem ctaTail_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ
     rw [List.getElem?_append_left (by rw [hfl]; nlinarith)]
     rw [flatMap_getElem?_const P.T (tileLen gi P.N) _ (fun i _ => ctaTileTags_length gi t P.N i hgi) hk hOff]
     unfold ctaTileTags
-    have hhead : (expandPlaces t [l0Place gi] [(0, k)] (placesHead gi ((k * P.N) % 2))).length = headLen gi :=
+    have hhead : (expandPlacesRel t [l0Place gi] [(0, k)] (placesHeadRel gi ((k * P.N) % 2))).length = headLen gi :=
       headTags_length gi t _ k _ hgi
     have hflI : ((List.range (P.N - 1)).flatMap fun m =>
-        expandPlaces t [l0Place gi, l1Place gi] [(1, m), (0, k)]
-          (placesInner gi ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2))).length = (P.N - 1) * innerLen gi :=
+        expandPlacesRel t [l0Place gi, l1Place gi] [(1, m), (0, k)]
+          (placesInnerRel gi ((k * P.N + m) % 2) ((k * P.N + m + 1) % 2))).length = (P.N - 1) * innerLen gi :=
       flatMap_length_const (P.N - 1) (innerLen gi) _ (fun i _ => innerTags_length gi t _ _ k i _ _ hgi)
     rw [List.getElem?_append_right (by rw [List.length_append, hhead, hflI]; omega)]
     rw [List.length_append, hhead, hflI, Nat.add_sub_cancel_left]
@@ -1194,7 +1260,7 @@ theorem copyHead_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem �
     (hpl : (copyPlacesHead 0 ((k * P.N) % 2))[j]? = some pl)
     (hact : ((Fwd2D.copyThreadsTile P.N k)[j]?.map stripR) = some [a0, (act, num)]) :
     EvInfo L cid M₀ cuts (384 + k * (2 * P.N + 1) + j) 1
-      ⟨0, [53, pl], [(0, k)], true⟩ act num := by
+      ⟨0, [53, pl], [(0, k)], true, true⟩ act num := by
   have hN := P.hN_pos
   have hjN : j < 2 * P.N + 1 := by omega
   have hEq : 384 + k * (2 * P.N + 1) + j = 384 + (k * (2 * P.N + 1) + j) := by omega
@@ -1208,7 +1274,7 @@ theorem copyHead_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem �
     exact hact
   have hTg : (((List.range 384).map fun t => ctaProgTags (groupIdxOfTid t) t P.T P.N) ++
       (List.range P.T).flatMap (copyTileTags P.N)).toArray[384 + (k * (2 * P.N + 1) + j)]? =
-      some (List.replicate 2 ⟨0, [53, pl], [(0, k)], true⟩) := by
+      some (List.replicate 2 ⟨0, [53, pl], [(0, k)], true, true⟩) := by
     rw [List.getElem?_toArray]
     have hL : ((List.range 384).map fun t => ctaProgTags (groupIdxOfTid t) t P.T P.N).length = 384 := by simp
     rw [List.getElem?_append_right (by omega), hL, Nat.add_sub_cancel_left]
@@ -1226,7 +1292,7 @@ theorem copyInner_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem �
     (hpl : (copyPlacesInner 0 ((k * P.N + m + 1) % 2))[j]? = some pl)
     (hact : (stripR ((copyInnerR P.N k m)[j]'(by unfold copyInnerR; interval_cases j <;> simp))) = [a0, (act, num)]) :
     EvInfo L cid M₀ cuts (384 + k * (2 * P.N + 1) + 3 + 2 * m + j) 1
-      ⟨0, [53, 19, pl], [(1, m), (0, k)], true⟩ act num := by
+      ⟨0, [53, 19, pl], [(1, m), (0, k)], true, true⟩ act num := by
   have hN := P.hN_pos
   have hjN : 3 + (2 * m + j) < 2 * P.N + 1 := by omega
   have hEq : 384 + k * (2 * P.N + 1) + 3 + 2 * m + j = 384 + (k * (2 * P.N + 1) + (3 + (2 * m + j))) := by omega
@@ -1248,7 +1314,7 @@ theorem copyInner_ev {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem �
     rw [hci]; simp [hact]
   have hTg : (((List.range 384).map fun t => ctaProgTags (groupIdxOfTid t) t P.T P.N) ++
       (List.range P.T).flatMap (copyTileTags P.N)).toArray[384 + (k * (2 * P.N + 1) + (3 + (2 * m + j)))]? =
-      some (List.replicate 2 ⟨0, [53, 19, pl], [(1, m), (0, k)], true⟩) := by
+      some (List.replicate 2 ⟨0, [53, 19, pl], [(1, m), (0, k)], true, true⟩) := by
     rw [List.getElem?_toArray]
     have hL : ((List.range 384).map fun t => ctaProgTags (groupIdxOfTid t) t P.T P.N).length = 384 := by simp
     rw [List.getElem?_append_right (by omega), hL, Nat.add_sub_cancel_left]
@@ -1271,94 +1337,94 @@ variable {P : FwdParams} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ} {cuts : 
 -- Copy completions
 theorem ev_copyV0 (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts (384 + k * (2 * P.N + 1) + 0) 1
-      ⟨0, [53, 6 + (k * P.N) % 2], [(0, k)], true⟩
+      ⟨0, [53, 6 + (k * P.N) % 2], [(0, k)], true, true⟩
       (.contrib (Fwd2D.oVFull ((k * P.N) % 2)) 28672) ((k * P.N / 2 : Nat) : ℤ) :=
   copyHead_ev hT hk (j := 0) (by omega) rfl (by unfold Fwd2D.copyThreadsTile stripR Fwd2D.actWaitP Fwd2D.actContrib; rfl)
 
 theorem ev_copyK0 (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts (384 + k * (2 * P.N + 1) + 1) 1
-      ⟨0, [53, 12 + (k * P.N) % 2], [(0, k)], true⟩
+      ⟨0, [53, 12 + (k * P.N) % 2], [(0, k)], true, true⟩
       (.contrib (Fwd2D.oKFull ((k * P.N) % 2)) 28672) ((k * P.N / 2 : Nat) : ℤ) :=
   copyHead_ev hT hk (j := 1) (by omega) rfl (by unfold Fwd2D.copyThreadsTile stripR Fwd2D.actWaitP Fwd2D.actContrib; rfl)
 
 theorem ev_copyQ0 (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts (384 + k * (2 * P.N + 1) + 2) 1
-      ⟨0, [53, 17], [(0, k)], true⟩
+      ⟨0, [53, 17], [(0, k)], true, true⟩
       (.contrib Fwd2D.oQFull 16384) (k : ℤ) :=
   copyHead_ev hT hk (j := 2) (by omega) rfl (by unfold Fwd2D.copyThreadsTile stripR Fwd2D.actWaitP Fwd2D.actContrib; rfl)
 
 theorem ev_copyV1 (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts (384 + k * (2 * P.N + 1) + 3 + 2 * m + 0) 1
-      ⟨0, [53, 19, 4 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], true⟩
+      ⟨0, [53, 19, 4 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], true, true⟩
       (.contrib (Fwd2D.oVFull ((k * P.N + m + 1) % 2)) 28672) (((k * P.N + m + 1) / 2 : Nat) : ℤ) :=
   copyInner_ev hT hk hm (j := 0) (by omega) rfl (by unfold copyInnerR stripR Fwd2D.actWaitP Fwd2D.actContrib; rfl)
 
 theorem ev_copyK1 (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts (384 + k * (2 * P.N + 1) + 3 + 2 * m + 1) 1
-      ⟨0, [53, 19, 10 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], true⟩
+      ⟨0, [53, 19, 10 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], true, true⟩
       (.contrib (Fwd2D.oKFull ((k * P.N + m + 1) % 2)) 28672) (((k * P.N + m + 1) / 2 : Nat) : ℤ) :=
   copyInner_ev hT hk hm (j := 1) (by omega) rfl (by unfold copyInnerR stripR Fwd2D.actWaitP Fwd2D.actContrib; rfl)
 
 -- Thread 0 (g=0) key events
-private abbrev idxHead (gi N k j : Nat) : Nat := preLen gi + k * tileLen gi N + j
-private abbrev idxInner (gi N k m j : Nat) : Nat := preLen gi + k * tileLen gi N + headLen gi + m * innerLen gi + j
-private abbrev idxTail (gi N k j : Nat) : Nat := preLen gi + k * tileLen gi N + headLen gi + (N - 1) * innerLen gi + j
+abbrev idxHead (gi N k j : Nat) : Nat := preLen gi + k * tileLen gi N + j
+abbrev idxInner (gi N k m j : Nat) : Nat := preLen gi + k * tileLen gi N + headLen gi + m * innerLen gi + j
+abbrev idxTail (gi N k j : Nat) : Nat := preLen gi + k * tileLen gi N + headLen gi + (N - 1) * innerLen gi + j
 
 theorem ev_t0_head_vEmptyW (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 0 (idxHead 0 P.N k 0)
-      ⟨0, [53, 2 + (k * P.N) % 2], [(0, k)], false⟩
+      ⟨0, [53, 2 + (k * P.N) % 2], [(0, k)], false, true⟩
       (.waitParity (Fwd2D.oVEmpty ((k * P.N) % 2)) (Fwd2D.parNat ((k * P.N / 2 : Nat) - 1)))
       (((k * P.N / 2 : Nat) : ℤ) - 1) :=
   ctaHead_ev hT (t := 0) (by omega) hk (j := 0) (by decide) rfl rfl
 
 theorem ev_t0_head_kEmptyW (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 0 (idxHead 0 P.N k 3)
-      ⟨0, [53, 8 + (k * P.N) % 2], [(0, k)], false⟩
+      ⟨0, [53, 8 + (k * P.N) % 2], [(0, k)], false, true⟩
       (.waitParity (Fwd2D.oKEmpty ((k * P.N) % 2)) (Fwd2D.parNat ((k * P.N / 2 : Nat) - 1)))
       (((k * P.N / 2 : Nat) : ℤ) - 1) :=
   ctaHead_ev hT (t := 0) (by omega) hk (j := 3) (by decide) rfl rfl
 
 theorem ev_t0_head_bar8W (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 0 (idxHead 0 P.N k 7)
-      ⟨0, [53, 14], [(0, k)], false⟩
+      ⟨0, [53, 14], [(0, k)], false, true⟩
       (.waitRound Fwd2D.oBar8) (k : ℤ) :=
   ctaHead_ev hT (t := 0) (by omega) hk (j := 7) (by decide) rfl rfl
 
 theorem ev_t0_inner_vEmptyW (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts 0 (idxInner 0 P.N k m 0)
-      ⟨0, [53, 19, (k * P.N + m + 1) % 2], [(1, m), (0, k)], false⟩
+      ⟨0, [53, 19, (k * P.N + m + 1) % 2], [(1, m), (0, k)], false, true⟩
       (.waitParity (Fwd2D.oVEmpty ((k * P.N + m + 1) % 2)) (Fwd2D.parNat (((k * P.N + m + 1) / 2 : Nat) - 1)))
       ((((k * P.N + m + 1) / 2 : Nat) : ℤ) - 1) :=
   ctaInner_ev hT (t := 0) (by omega) hk hm (j := 0) (by decide) rfl rfl
 
 theorem ev_t0_inner_kEmptyW (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts 0 (idxInner 0 P.N k m 3)
-      ⟨0, [53, 19, 6 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], false⟩
+      ⟨0, [53, 19, 6 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], false, true⟩
       (.waitParity (Fwd2D.oKEmpty ((k * P.N + m + 1) % 2)) (Fwd2D.parNat (((k * P.N + m + 1) / 2 : Nat) - 1)))
       ((((k * P.N + m + 1) / 2 : Nat) : ℤ) - 1) :=
   ctaInner_ev hT (t := 0) (by omega) hk hm (j := 3) (by decide) rfl rfl
 
 theorem ev_t0_inner_bar2W (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts 0 (idxInner 0 P.N k m 10)
-      ⟨0, [53, 19, 18], [(1, m), (0, k)], false⟩
+      ⟨0, [53, 19, 18], [(1, m), (0, k)], false, true⟩
       (.waitRound Fwd2D.oBar2) ((k * P.N + m : Nat) : ℤ) :=
   ctaInner_ev hT (t := 0) (by omega) hk hm (j := 10) (by decide) rfl rfl
 
 theorem ev_t0_inner_vEmptyC (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts 0 (idxInner 0 P.N k m 11)
-      ⟨0, [53, 19, 19 + (k * P.N + m) % 2], [(1, m), (0, k)], false⟩
+      ⟨0, [53, 19, 19 + (k * P.N + m) % 2], [(1, m), (0, k)], false, true⟩
       (.contrib (Fwd2D.oVEmpty ((k * P.N + m) % 2)) 1) (((k * P.N + m) / 2 : Nat) : ℤ) :=
   ctaInner_ev hT (t := 0) (by omega) hk hm (j := 11) (by decide) rfl rfl
 
 theorem ev_t0_tail_bar2W (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 0 (idxTail 0 P.N k 4)
-      ⟨0, [53, 26], [(0, k)], false⟩
+      ⟨0, [53, 26], [(0, k)], false, true⟩
       (.waitRound Fwd2D.oBar2) ((k * P.N + (P.N - 1) : Nat) : ℤ) :=
   ctaTail_ev hT (t := 0) (by omega) hk (j := 4) (by decide) rfl rfl
 
 theorem ev_t0_tail_vEmptyC (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 0 (idxTail 0 P.N k 5)
-      ⟨0, [53, 27 + (k * P.N + (P.N - 1)) % 2], [(0, k)], false⟩
+      ⟨0, [53, 27 + (k * P.N + (P.N - 1)) % 2], [(0, k)], false, true⟩
       (.contrib (Fwd2D.oVEmpty ((k * P.N + (P.N - 1)) % 2)) 1) (((k * P.N + (P.N - 1)) / 2 : Nat) : ℤ) :=
   ctaTail_ev hT (t := 0) (by omega) hk (j := 5) (by decide) rfl rfl
 
@@ -1374,7 +1440,7 @@ def wg0TailBasePl (gi : Nat) : Nat := if gi == 0 then 20 else if gi == 1 then 6 
 
 theorem ev_wg0_head_barOW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht : t < 128) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxHead (groupIdxOfTid t) P.N k (wg0BarOIdx (groupIdxOfTid t)))
-      ⟨t, [l0Place (groupIdxOfTid t), wg0BarOPl (groupIdxOfTid t)], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), wg0BarOPl (groupIdxOfTid t)], [(0, k)], false, true⟩
       (.waitParity Fwd2D.oBarO (Fwd2D.parNat ((k : ℤ) - 1))) ((k : ℤ) - 1) := by
   have hgi := groupIdxOfTid_wg0 ht
   apply ctaHead_ev hT (by omega) hk (by generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> decide)
@@ -1383,17 +1449,17 @@ theorem ev_wg0_head_barOW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht : t 
 
 theorem ev_wg0_inner_vFullW (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat} (ht : t < 128) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m (wg0InnerOff (groupIdxOfTid t)))
-      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), wg0InnerBasePl (groupIdxOfTid t) + (k * P.N + m) % 2], [(1, m), (0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), wg0InnerBasePl (groupIdxOfTid t) + (k * P.N + m) % 2], [(1, m), (0, k)], false, true⟩
       (.waitParity (Fwd2D.oVFull ((k * P.N + m) % 2)) (Fwd2D.parNat ((k * P.N + m) / 2 : Nat)))
       (((k * P.N + m) / 2 : Nat) : ℤ) := by
   have hgi := groupIdxOfTid_wg0 ht
   apply ctaInner_ev hT (by omega) hk hm (by generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> decide)
-  · generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> simp [expandPlaces, placesInner, wg0InnerOff, wg0InnerBasePl]
+  · generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> simp [expandPlacesRel, placesInnerRel, placesInner, wg0InnerOff, wg0InnerBasePl]
   · generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> rfl
 
 theorem ev_wg0_inner_vtEmptyW (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat} (ht : t < 128) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m (wg0InnerOff (groupIdxOfTid t) + 1))
-      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), wg0InnerBasePl (groupIdxOfTid t) + 2 + (k * P.N + m) % 2], [(1, m), (0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), wg0InnerBasePl (groupIdxOfTid t) + 2 + (k * P.N + m) % 2], [(1, m), (0, k)], false, true⟩
       (.waitParity (Fwd2D.oVtEmpty ((k * P.N + m) % 2)) (Fwd2D.parNat (((k * P.N + m) / 2 : Nat) - 1)))
       ((((k * P.N + m) / 2 : Nat) : ℤ) - 1) := by
   have hgi := groupIdxOfTid_wg0 ht
@@ -1403,7 +1469,7 @@ theorem ev_wg0_inner_vtEmptyW (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat} (h
 
 theorem ev_wg0_inner_vtFullC (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat} (ht : t < 128) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m (wg0InnerOff (groupIdxOfTid t) + 2))
-      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), wg0InnerBasePl (groupIdxOfTid t) + 4 + (k * P.N + m) % 2], [(1, m), (0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), wg0InnerBasePl (groupIdxOfTid t) + 4 + (k * P.N + m) % 2], [(1, m), (0, k)], false, true⟩
       (.contrib (Fwd2D.oVtFull ((k * P.N + m) % 2)) 1) (((k * P.N + m) / 2 : Nat) : ℤ) := by
   have hgi := groupIdxOfTid_wg0 ht
   apply ctaInner_ev hT (by omega) hk hm (by generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> decide)
@@ -1412,7 +1478,7 @@ theorem ev_wg0_inner_vtFullC (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat} (ht
 
 theorem ev_wg0_inner_bar2C (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat} (ht : t < 128) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m (wg0InnerOff (groupIdxOfTid t) + 3))
-      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), wg0InnerBasePl (groupIdxOfTid t) + 6], [(1, m), (0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), wg0InnerBasePl (groupIdxOfTid t) + 6], [(1, m), (0, k)], false, true⟩
       (.contrib Fwd2D.oBar2 1) ((k * P.N + m : Nat) : ℤ) := by
   have hgi := groupIdxOfTid_wg0 ht
   apply ctaInner_ev hT (by omega) hk hm (by generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> decide)
@@ -1421,7 +1487,7 @@ theorem ev_wg0_inner_bar2C (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat} (ht :
 
 theorem ev_wg0_tail_vFullW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht : t < 128) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 0)
-      ⟨t, [l0Place (groupIdxOfTid t), wg0TailBasePl (groupIdxOfTid t) + (k * P.N + (P.N - 1)) % 2], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), wg0TailBasePl (groupIdxOfTid t) + (k * P.N + (P.N - 1)) % 2], [(0, k)], false, true⟩
       (.waitParity (Fwd2D.oVFull ((k * P.N + (P.N - 1)) % 2)) (Fwd2D.parNat ((k * P.N + (P.N - 1)) / 2 : Nat)))
       (((k * P.N + (P.N - 1)) / 2 : Nat) : ℤ) := by
   have hgi := groupIdxOfTid_wg0 ht
@@ -1431,7 +1497,7 @@ theorem ev_wg0_tail_vFullW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht : t
 
 theorem ev_wg0_tail_vtEmptyW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht : t < 128) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 1)
-      ⟨t, [l0Place (groupIdxOfTid t), wg0TailBasePl (groupIdxOfTid t) + 2 + (k * P.N + (P.N - 1)) % 2], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), wg0TailBasePl (groupIdxOfTid t) + 2 + (k * P.N + (P.N - 1)) % 2], [(0, k)], false, true⟩
       (.waitParity (Fwd2D.oVtEmpty ((k * P.N + (P.N - 1)) % 2)) (Fwd2D.parNat (((k * P.N + (P.N - 1)) / 2 : Nat) - 1)))
       ((((k * P.N + (P.N - 1)) / 2 : Nat) : ℤ) - 1) := by
   have hgi := groupIdxOfTid_wg0 ht
@@ -1441,7 +1507,7 @@ theorem ev_wg0_tail_vtEmptyW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht :
 
 theorem ev_wg0_tail_vtFullC (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht : t < 128) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 2)
-      ⟨t, [l0Place (groupIdxOfTid t), wg0TailBasePl (groupIdxOfTid t) + 4 + (k * P.N + (P.N - 1)) % 2], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), wg0TailBasePl (groupIdxOfTid t) + 4 + (k * P.N + (P.N - 1)) % 2], [(0, k)], false, true⟩
       (.contrib (Fwd2D.oVtFull ((k * P.N + (P.N - 1)) % 2)) 1) (((k * P.N + (P.N - 1)) / 2 : Nat) : ℤ) := by
   have hgi := groupIdxOfTid_wg0 ht
   apply ctaTail_ev hT (by omega) hk (by generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> decide)
@@ -1450,7 +1516,7 @@ theorem ev_wg0_tail_vtFullC (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht : 
 
 theorem ev_wg0_tail_bar2C (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht : t < 128) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 3)
-      ⟨t, [l0Place (groupIdxOfTid t), wg0TailBasePl (groupIdxOfTid t) + 6], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), wg0TailBasePl (groupIdxOfTid t) + 6], [(0, k)], false, true⟩
       (.contrib Fwd2D.oBar2 1) ((k * P.N + (P.N - 1) : Nat) : ℤ) := by
   have hgi := groupIdxOfTid_wg0 ht
   apply ctaTail_ev hT (by omega) hk (by generalize groupIdxOfTid t = gi at hgi ⊢; interval_cases gi <;> decide)
@@ -1485,7 +1551,7 @@ def consInnerVtEmptyPl (gi : Nat) : Nat :=
 
 theorem ev_cons_head_qFullW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxHead (groupIdxOfTid t) P.N k 0)
-      ⟨t, [l0Place (groupIdxOfTid t), 1], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), 1], [(0, k)], false, true⟩
       (.waitParity Fwd2D.oQFull (Fwd2D.parNat k)) (k : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaHead_ev hT ht2 hk (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1494,7 +1560,7 @@ theorem ev_cons_head_qFullW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 :
 
 theorem ev_cons_head_kFullW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxHead (groupIdxOfTid t) P.N k 1)
-      ⟨t, [l0Place (groupIdxOfTid t), 2 + (k * P.N) % 2], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), 2 + (k * P.N) % 2], [(0, k)], false, true⟩
       (.waitParity (Fwd2D.oKFull ((k * P.N) % 2)) (Fwd2D.parNat (k * P.N / 2 : Nat))) ((k * P.N / 2 : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaHead_ev hT ht2 hk (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1503,7 +1569,7 @@ theorem ev_cons_head_kFullW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 :
 
 theorem ev_cons_head_wgWait (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxHead (groupIdxOfTid t) P.N k 3)
-      ⟨t, [l0Place (groupIdxOfTid t), 14], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), 14], [(0, k)], false, true⟩
       (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N))) 0) 0 := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaHead_ev hT ht2 hk (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1512,20 +1578,20 @@ theorem ev_cons_head_wgWait (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 :
 
 theorem ev_t128_head_kEmptyC (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 128 (idxHead 3 P.N k 4)
-      ⟨128, [27, 16 + (k * P.N) % 2], [(0, k)], false⟩
+      ⟨128, [27, 16 + (k * P.N) % 2], [(0, k)], false, true⟩
       (.contrib (Fwd2D.oKEmpty ((k * P.N) % 2)) 1) ((k * P.N / 2 : Nat) : ℤ) :=
   ctaHead_ev hT (t := 128) (by omega) hk (j := 4) (by decide) rfl rfl
 
 theorem ev_t256_head_kEmptyC (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 256 (idxHead 5 P.N k 4)
-      ⟨256, [26, 16 + (k * P.N) % 2], [(0, k)], false⟩
+      ⟨256, [26, 16 + (k * P.N) % 2], [(0, k)], false, true⟩
       (.contrib (Fwd2D.oKEmpty ((k * P.N) % 2)) 1) ((k * P.N / 2 : Nat) : ℤ) :=
   ctaHead_ev hT (t := 256) (by omega) hk (j := 4) (by decide) rfl rfl
 
 theorem ev_wg1_inner_kFullW (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
     (ht1 : 128 ≤ t) (ht2 : t < 256) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m 0)
-      ⟨t, [27, l1Place (groupIdxOfTid t), (k * P.N + m + 1) % 2], [(1, m), (0, k)], false⟩
+      ⟨t, [27, l1Place (groupIdxOfTid t), (k * P.N + m + 1) % 2], [(1, m), (0, k)], false, true⟩
       (.waitParity (Fwd2D.oKFull ((k * P.N + m + 1) % 2)) (Fwd2D.parNat ((k * P.N + m + 1) / 2 : Nat)))
       (((k * P.N + m + 1) / 2 : Nat) : ℤ) := by
   have hgi := groupIdxOfTid_wg1 ht1 ht2
@@ -1536,7 +1602,7 @@ theorem ev_wg1_inner_kFullW (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
 theorem ev_wg1_inner_vtFullW (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
     (ht1 : 128 ≤ t) (ht2 : t < 256) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m 4)
-      ⟨t, [27, l1Place (groupIdxOfTid t), 13 + (k * P.N + m) % 2], [(1, m), (0, k)], false⟩
+      ⟨t, [27, l1Place (groupIdxOfTid t), 13 + (k * P.N + m) % 2], [(1, m), (0, k)], false, true⟩
       (.waitParity (Fwd2D.oVtFull ((k * P.N + m) % 2)) (Fwd2D.parNat ((k * P.N + m) / 2 : Nat)))
       (((k * P.N + m) / 2 : Nat) : ℤ) := by
   have hgi := groupIdxOfTid_wg1 ht1 ht2
@@ -1546,14 +1612,14 @@ theorem ev_wg1_inner_vtFullW (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
 
 theorem ev_t128_inner_bar10C (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts 128 (idxInner 3 P.N k m 6)
-      ⟨128, [27, 22, 31], [(1, m), (0, k)], false⟩
+      ⟨128, [27, 22, 31], [(1, m), (0, k)], false, true⟩
       (.contrib Fwd2D.oBar10 1) ((k * (P.N - 1) + m : Nat) : ℤ) :=
   ctaInner_ev hT (t := 128) (by omega) hk hm (j := 6) (by decide) rfl rfl
 
 theorem ev_wg2_inner_bar10W (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
     (ht1 : 256 ≤ t) (ht2 : t < 384) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m 1)
-      ⟨t, [26, l1Place (groupIdxOfTid t), 0], [(1, m), (0, k)], false⟩
+      ⟨t, [26, l1Place (groupIdxOfTid t), 0], [(1, m), (0, k)], false, true⟩
       (.waitRound Fwd2D.oBar10) ((k * (P.N - 1) + m : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_wg2 ht1 ht2
   apply ctaInner_ev hT ht2 hk hm (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1563,7 +1629,7 @@ theorem ev_wg2_inner_bar10W (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
 theorem ev_cons_inner_wg1Wait (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
     (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m (consInnerWg1Idx (groupIdxOfTid t)))
-      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), consInnerWg1Pl (groupIdxOfTid t)], [(1, m), (0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), consInnerWg1Pl (groupIdxOfTid t)], [(1, m), (0, k)], false, true⟩
       (.waitParity (Fwd2D.oWg (consWgId (groupIdxOfTid t)) (2 * (k * P.N + m) + 1)) 0) 0 := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaInner_ev hT ht2 hk hm (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1572,20 +1638,20 @@ theorem ev_cons_inner_wg1Wait (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
 
 theorem ev_t128_inner_kEmptyC (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts 128 (idxInner 3 P.N k m 8)
-      ⟨128, [27, 22, 34 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], false⟩
+      ⟨128, [27, 22, 34 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], false, true⟩
       (.contrib (Fwd2D.oKEmpty ((k * P.N + m + 1) % 2)) 1) (((k * P.N + m + 1) / 2 : Nat) : ℤ) :=
   ctaInner_ev hT (t := 128) (by omega) hk hm (j := 8) (by decide) rfl rfl
 
 theorem ev_t256_inner_kEmptyC (hT : TaggedEq P L cid M₀ cuts) {k m : Nat} (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts 256 (idxInner 5 P.N k m 6)
-      ⟨256, [26, 22, 30 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], false⟩
+      ⟨256, [26, 22, 30 + (k * P.N + m + 1) % 2], [(1, m), (0, k)], false, true⟩
       (.contrib (Fwd2D.oKEmpty ((k * P.N + m + 1) % 2)) 1) (((k * P.N + m + 1) / 2 : Nat) : ℤ) :=
   ctaInner_ev hT (t := 256) (by omega) hk hm (j := 6) (by decide) rfl rfl
 
 theorem ev_cons_inner_vtEmptyC (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
     (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) (hm : m < P.N - 1) :
     EvInfo L cid M₀ cuts t (idxInner (groupIdxOfTid t) P.N k m (consInnerVtEmptyIdx (groupIdxOfTid t)))
-      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), consInnerVtEmptyPl (groupIdxOfTid t) + (k * P.N + m) % 2], [(1, m), (0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), l1Place (groupIdxOfTid t), consInnerVtEmptyPl (groupIdxOfTid t) + (k * P.N + m) % 2], [(1, m), (0, k)], false, true⟩
       (.contrib (Fwd2D.oVtEmpty ((k * P.N + m) % 2)) 1) (((k * P.N + m) / 2 : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaInner_ev hT ht2 hk hm (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1594,7 +1660,7 @@ theorem ev_cons_inner_vtEmptyC (hT : TaggedEq P L cid M₀ cuts) {t k m : Nat}
 
 theorem ev_cons_tail_bar8C (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 0)
-      ⟨t, [l0Place (groupIdxOfTid t), consTailBar8Pl (groupIdxOfTid t)], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), consTailBar8Pl (groupIdxOfTid t)], [(0, k)], false, true⟩
       (.contrib Fwd2D.oBar8 1) ((k + 1 : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaTail_ev hT ht2 hk (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1603,7 +1669,7 @@ theorem ev_cons_tail_bar8C (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 
 
 theorem ev_cons_tail_vtFullW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 1)
-      ⟨t, [l0Place (groupIdxOfTid t), consTailVtFullPl (groupIdxOfTid t) + (k * P.N + (P.N - 1)) % 2], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), consTailVtFullPl (groupIdxOfTid t) + (k * P.N + (P.N - 1)) % 2], [(0, k)], false, true⟩
       (.waitParity (Fwd2D.oVtFull ((k * P.N + (P.N - 1)) % 2)) (Fwd2D.parNat ((k * P.N + (P.N - 1)) / 2 : Nat)))
       (((k * P.N + (P.N - 1)) / 2 : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
@@ -1613,7 +1679,7 @@ theorem ev_cons_tail_vtFullW (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 
 
 theorem ev_cons_tail_vtEmptyC (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 4)
-      ⟨t, [l0Place (groupIdxOfTid t), consTailVtEmptyPl (groupIdxOfTid t) + (k * P.N + (P.N - 1)) % 2], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), consTailVtEmptyPl (groupIdxOfTid t) + (k * P.N + (P.N - 1)) % 2], [(0, k)], false, true⟩
       (.contrib (Fwd2D.oVtEmpty ((k * P.N + (P.N - 1)) % 2)) 1)
       (((k * P.N + (P.N - 1)) / 2 : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
@@ -1623,7 +1689,7 @@ theorem ev_cons_tail_vtEmptyC (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1
 
 theorem ev_cons_tail_bar1C_2k (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 5)
-      ⟨t, [l0Place (groupIdxOfTid t), consTailBar1WPl (groupIdxOfTid t)], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), consTailBar1WPl (groupIdxOfTid t)], [(0, k)], false, true⟩
       (.contrib Fwd2D.oBar1 1) ((2 * k : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaTail_ev hT ht2 hk (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1632,7 +1698,7 @@ theorem ev_cons_tail_bar1C_2k (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1
 
 theorem ev_cons_tail_bar1W_2k (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 6)
-      ⟨t, [l0Place (groupIdxOfTid t), consTailBar1WPl (groupIdxOfTid t)], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), consTailBar1WPl (groupIdxOfTid t)], [(0, k)], false, true⟩
       (.waitRound Fwd2D.oBar1) ((2 * k : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaTail_ev hT ht2 hk (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1641,7 +1707,7 @@ theorem ev_cons_tail_bar1W_2k (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1
 
 theorem ev_cons_tail_bar1C_2k1 (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht1 : 128 ≤ t) (ht2 : t < 384) (hk : k < P.T) :
     EvInfo L cid M₀ cuts t (idxTail (groupIdxOfTid t) P.N k 7)
-      ⟨t, [l0Place (groupIdxOfTid t), consTailBar1CPl (groupIdxOfTid t)], [(0, k)], false⟩
+      ⟨t, [l0Place (groupIdxOfTid t), consTailBar1CPl (groupIdxOfTid t)], [(0, k)], false, true⟩
       (.contrib Fwd2D.oBar1 1) ((2 * k + 1 : Nat) : ℤ) := by
   have ⟨h1, h2⟩ := groupIdxOfTid_cons ht1 ht2
   apply ctaTail_ev hT ht2 hk (by generalize groupIdxOfTid t = gi at h1 h2 ⊢; interval_cases gi <;> decide)
@@ -1650,13 +1716,13 @@ theorem ev_cons_tail_bar1C_2k1 (hT : TaggedEq P L cid M₀ cuts) {t k : Nat} (ht
 
 theorem ev_t352_tail_bar1W_2k1 (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 352 (idxTail 7 P.N k 9)
-      ⟨352, [26, 84], [(0, k)], false⟩
+      ⟨352, [26, 84], [(0, k)], false, true⟩
       (.waitRound Fwd2D.oBar1) ((2 * k + 1 : Nat) : ℤ) :=
   ctaTail_ev hT (t := 352) (by omega) hk (j := 9) (by decide) rfl rfl
 
 theorem ev_t352_tail_barOC (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
     EvInfo L cid M₀ cuts 352 (idxTail 7 P.N k 10)
-      ⟨352, [26, 86], [(0, k)], false⟩
+      ⟨352, [26, 86], [(0, k)], false, true⟩
       (.contrib Fwd2D.oBarO 1) (k : ℤ) :=
   ctaTail_ev hT (t := 352) (by omega) hk (j := 10) (by decide) rfl rfl
 
@@ -1709,9 +1775,10 @@ theorem done_of_sync {a : SharedAccessSummary} {t : Nat} {iters : List (Nat × N
     {tid idx : Nat} {tag : SyncActTag} {act : SyncAct} {num : ℤ}
     (e : EvInfo L cid M₀ cuts tid idx tag act num)
     (heng : a.engine = false) (htid : tag.issuerTid = t) (hcp : tag.isCopy = false)
+    (hrel : tag.releasing = true)
     (hle : ProgramPosLe a.syncPath iters tag.path tag.iters) :
     dSum.EvAtOrAfterDone L cid M₀ cuts a t iters e.ev :=
-  Or.inl ⟨tag, e.htag, htid, by simp [heng, hcp, hle]⟩
+  Or.inl ⟨tag, e.htag, htid, by simp [heng, hcp, hrel, hle]⟩
 
 theorem done_of_copy {a : SharedAccessSummary} {t : Nat} {iters : List (Nat × Nat)}
     {tid idx : Nat} {tag : SyncActTag} {act : SyncAct} {num : ℤ}
@@ -1751,15 +1818,34 @@ theorem start_of_ev {a : SharedAccessSummary} {t : Nat} {iters : List (Nat × Na
     dSum.EvAtOrBeforeStart L cid M₀ cuts a t iters e.ev :=
   ⟨tag, e.htag, htid, hcp, hlt⟩
 
+def SyncBeforeNoPf (L : Launch ℝ) (cid : Dim3) (M₀ : Mem ℝ) (cuts : CutVal)
+    (a₁ : SharedAccessSummary) (t₁ : Nat) (iters₁ : List (Nat × Nat))
+    (a₂ : SharedAccessSummary) (t₂ : Nat) (iters₂ : List (Nat × Nat)) : Prop :=
+  ∃ c w : SyncEv (dSum.numSyncThreads L cid M₀ cuts),
+    dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ iters₁ c ∧
+    dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ iters₂ w ∧
+    MemBefore L cid M₀ cuts c w
+
+def SyncHbOrderedNoPf (L : Launch ℝ) (cid : Dim3) (M₀ : Mem ℝ) (cuts : CutVal)
+    (a₁ : SharedAccessSummary) (t₁ : Nat) (iters₁ : List (Nat × Nat))
+    (a₂ : SharedAccessSummary) (t₂ : Nat) (iters₂ : List (Nat × Nat)) : Prop :=
+  SyncBeforeNoPf L cid M₀ cuts a₁ t₁ iters₁ a₂ t₂ iters₂ ∨
+  SyncBeforeNoPf L cid M₀ cuts a₂ t₂ iters₂ a₁ t₁ iters₁
+
+theorem SyncHbOrderedNoPf.symm {a₁ a₂ : SharedAccessSummary} {t₁ t₂ : Nat} {iters₁ iters₂ : List (Nat × Nat)}
+    (h : SyncHbOrderedNoPf L cid M₀ cuts a₁ t₁ iters₁ a₂ t₂ iters₂) :
+    SyncHbOrderedNoPf L cid M₀ cuts a₂ t₂ iters₂ a₁ t₁ iters₁ :=
+  Or.symm h
+
 theorem syncBefore_of_ev {a₁ a₂ : SharedAccessSummary} {t₁ t₂ : Nat} {iters₁ iters₂ : List (Nat × Nat)}
     {c w : SyncEv (dSum.numSyncThreads L cid M₀ cuts)}
     (hc : dSum.EvAtOrAfterDone L cid M₀ cuts a₁ t₁ iters₁ c)
     (hw : dSum.EvAtOrBeforeStart L cid M₀ cuts a₂ t₂ iters₂ w)
-    (hb : (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) c w) :
-    summary.SyncBefore L cid M₀ cuts a₁ t₁ iters₁ a₂ t₂ iters₂ :=
-  Or.inr ⟨c, w, hc, hw, hb⟩
+    (hb : MemBefore L cid M₀ cuts c w) :
+    SyncBeforeNoPf L cid M₀ cuts a₁ t₁ iters₁ a₂ t₂ iters₂ :=
+  ⟨c, w, hc, hw, hb⟩
 
-/-! ### Reusable Multi-Hop HB Chain Combinators (All 6 Buffer Families) -/
+/-! ### Unified Batch/Tile Wait Index Helpers & Exact-Round `MemBefore` Hops -/
 
 -- Helper: any batch b < T * N decomposes into (k, m) with b = k * N + m and m < N,
 -- and either m < N - 1 (inner) or m = N - 1 (tail).
@@ -1768,21 +1854,535 @@ theorem batch_decomp {T N b : Nat} (hN : 1 ≤ N) (hb : b < T * N) :
   ⟨Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hb), Nat.mod_lt b (by omega),
    by have := Nat.div_add_mod b N; rw [Nat.mul_comm] at this; exact this⟩
 
+private theorem div_lt_or_eq_of_le {N b₁ b₂ : Nat} (hN : 1 ≤ N) (hle : b₁ ≤ b₂) :
+    b₁ / N < b₂ / N ∨ (b₁ / N = b₂ / N ∧ b₁ % N ≤ b₂ % N) := by
+  have h1 := Nat.div_add_mod b₁ N
+  have h2 := Nat.div_add_mod b₂ N
+  have hm1 := Nat.mod_lt b₁ (by omega : 0 < N)
+  have hm2 := Nat.mod_lt b₂ (by omega : 0 < N)
+  have hdiv : b₁ / N ≤ b₂ / N := Nat.div_le_div_right hle
+  rcases Nat.eq_or_lt_of_le hdiv with heq | hlt
+  · right; refine ⟨heq, ?_⟩; rw [heq] at h1; omega
+  · left; exact hlt
+
+def idxT0VEmptyW (N b : Nat) : Nat :=
+  if b % N = 0 then idxHead 0 N (b / N) 0 else idxInner 0 N (b / N) (b % N - 1) 0
+
+def idxT0KEmptyW (N b : Nat) : Nat :=
+  if b % N = 0 then idxHead 0 N (b / N) 3 else idxInner 0 N (b / N) (b % N - 1) 3
+
+def idxWg0VFullW (gi N b : Nat) : Nat :=
+  if b % N < N - 1 then idxInner gi N (b / N) (b % N) (wg0InnerOff gi) else idxTail gi N (b / N) 0
+
+def idxWg0VtEmptyW (gi N b : Nat) : Nat :=
+  if b % N < N - 1 then idxInner gi N (b / N) (b % N) (wg0InnerOff gi + 1) else idxTail gi N (b / N) 1
+
+def idxConsKFullW (gi N b : Nat) : Nat :=
+  if b % N = 0 then idxHead gi N (b / N) 1 else idxInner gi N (b / N) (b % N - 1) 0
+
+def idxConsVtFullW (gi N b : Nat) : Nat :=
+  if b % N < N - 1 then idxInner gi N (b / N) (b % N) 4 else idxTail gi N (b / N) 1
+
+private theorem mul_le_tile_lt {k₁ k₂ off₁ off₂ tl : Nat}
+    (hk : k₁ < k₂) (ho : off₁ < tl) : k₁ * tl + off₁ < k₂ * tl + off₂ := by
+  have h1 : (k₁ + 1) * tl ≤ k₂ * tl := Nat.mul_le_mul_right tl hk
+  rw [Nat.add_mul, Nat.one_mul] at h1; omega
+
+theorem idxT0VEmptyW_le {N b₁ b₂ : Nat} (hN : 1 ≤ N) (hle : b₁ ≤ b₂) :
+    idxT0VEmptyW N b₁ ≤ idxT0VEmptyW N b₂ := by
+  have hm1 := Nat.mod_lt b₁ (by omega : 0 < N)
+  have hm2 := Nat.mod_lt b₂ (by omega : 0 < N)
+  unfold idxT0VEmptyW idxHead idxInner
+  rcases div_lt_or_eq_of_le hN hle with hlt | ⟨heq, hmle⟩
+  · have htl : tileLen 0 N = 11 + (N - 1) * 12 + 6 := rfl
+    have h1 : 0 < tileLen 0 N := by omega
+    have h2 : headLen 0 + (b₁ % N - 1) * innerLen 0 + 0 < tileLen 0 N := by
+      simp only [tileLen, headLen, innerLen, tailLen, beq_self_eq_true, ↓reduceIte]; omega
+    split_ifs
+    · have := mul_le_tile_lt (off₁ := 0) (off₂ := 0) hlt h1; omega
+    · have := mul_le_tile_lt (off₁ := 0) (off₂ := headLen 0 + (b₂ % N - 1) * innerLen 0 + 0) hlt h1; omega
+    · have := mul_le_tile_lt (off₁ := headLen 0 + (b₁ % N - 1) * innerLen 0 + 0) (off₂ := 0) hlt h2; omega
+    · have := mul_le_tile_lt (off₁ := headLen 0 + (b₁ % N - 1) * innerLen 0 + 0)
+        (off₂ := headLen 0 + (b₂ % N - 1) * innerLen 0 + 0) hlt h2; omega
+  · rw [heq]; split_ifs
+    · omega
+    · omega
+    · omega
+    · have : (b₁ % N - 1) * innerLen 0 ≤ (b₂ % N - 1) * innerLen 0 := Nat.mul_le_mul_right _ (by omega)
+      omega
+
+theorem idxT0KEmptyW_le {N b₁ b₂ : Nat} (hN : 1 ≤ N) (hle : b₁ ≤ b₂) :
+    idxT0KEmptyW N b₁ ≤ idxT0KEmptyW N b₂ := by
+  have hm1 := Nat.mod_lt b₁ (by omega : 0 < N)
+  have hm2 := Nat.mod_lt b₂ (by omega : 0 < N)
+  unfold idxT0KEmptyW idxHead idxInner
+  rcases div_lt_or_eq_of_le hN hle with hlt | ⟨heq, hmle⟩
+  · have h1 : 3 < tileLen 0 N := by simp only [tileLen, headLen, innerLen, tailLen, beq_self_eq_true, ↓reduceIte]; omega
+    have h2 : headLen 0 + (b₁ % N - 1) * innerLen 0 + 3 < tileLen 0 N := by
+      simp only [tileLen, headLen, innerLen, tailLen, beq_self_eq_true, ↓reduceIte]; omega
+    split_ifs
+    · have := mul_le_tile_lt (off₁ := 3) (off₂ := 3) hlt h1; omega
+    · have := mul_le_tile_lt (off₁ := 3) (off₂ := headLen 0 + (b₂ % N - 1) * innerLen 0 + 3) hlt h1; omega
+    · have := mul_le_tile_lt (off₁ := headLen 0 + (b₁ % N - 1) * innerLen 0 + 3) (off₂ := 3) hlt h2; omega
+    · have := mul_le_tile_lt (off₁ := headLen 0 + (b₁ % N - 1) * innerLen 0 + 3)
+        (off₂ := headLen 0 + (b₂ % N - 1) * innerLen 0 + 3) hlt h2; omega
+  · rw [heq]; split_ifs
+    · omega
+    · simp only [headLen, beq_self_eq_true, ↓reduceIte]; omega
+    · omega
+    · have : (b₁ % N - 1) * innerLen 0 ≤ (b₂ % N - 1) * innerLen 0 := Nat.mul_le_mul_right _ (by omega)
+      omega
+
+theorem idxWg0VFullW_le {gi N b₁ b₂ : Nat} (hgi : gi < 3) (hN : 1 ≤ N) (hle : b₁ ≤ b₂) :
+    idxWg0VFullW gi N b₁ ≤ idxWg0VFullW gi N b₂ := by
+  have hm1 := Nat.mod_lt b₁ (by omega : 0 < N)
+  have hm2 := Nat.mod_lt b₂ (by omega : 0 < N)
+  have hoff : wg0InnerOff gi < innerLen gi := by interval_cases gi <;> decide
+  have htl0 : 0 < tailLen gi := by interval_cases gi <;> decide
+  unfold idxWg0VFullW idxInner idxTail
+  rcases div_lt_or_eq_of_le hN hle with hlt | ⟨heq, hmle⟩
+  · have h1 : b₁ % N < N - 1 → headLen gi + b₁ % N * innerLen gi + wg0InnerOff gi < tileLen gi N := fun hm => by
+      unfold tileLen
+      have : (b₁ % N + 1) * innerLen gi ≤ (N - 1) * innerLen gi := Nat.mul_le_mul_right _ (by omega)
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+    have h2 : headLen gi + (N - 1) * innerLen gi + 0 < tileLen gi N := by unfold tileLen; omega
+    split_ifs with c1 c2 c2
+    · have := mul_le_tile_lt (off₁ := headLen gi + b₁ % N * innerLen gi + wg0InnerOff gi)
+        (off₂ := headLen gi + b₂ % N * innerLen gi + wg0InnerOff gi) hlt (h1 c1); omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + b₁ % N * innerLen gi + wg0InnerOff gi)
+        (off₂ := headLen gi + (N - 1) * innerLen gi + 0) hlt (h1 c1); omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + (N - 1) * innerLen gi + 0)
+        (off₂ := headLen gi + b₂ % N * innerLen gi + wg0InnerOff gi) hlt h2; omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + (N - 1) * innerLen gi + 0)
+        (off₂ := headLen gi + (N - 1) * innerLen gi + 0) hlt h2; omega
+  · rw [heq]; split_ifs with c1 c2 c2
+    · have : b₁ % N * innerLen gi ≤ b₂ % N * innerLen gi := Nat.mul_le_mul_right _ hmle; omega
+    · have : (b₁ % N + 1) * innerLen gi ≤ (N - 1) * innerLen gi := Nat.mul_le_mul_right _ (by omega)
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+    · omega
+    · omega
+
+theorem idxWg0VtEmptyW_le {gi N b₁ b₂ : Nat} (hgi : gi < 3) (hN : 1 ≤ N) (hle : b₁ ≤ b₂) :
+    idxWg0VtEmptyW gi N b₁ ≤ idxWg0VtEmptyW gi N b₂ := by
+  have hm1 := Nat.mod_lt b₁ (by omega : 0 < N)
+  have hm2 := Nat.mod_lt b₂ (by omega : 0 < N)
+  have hoff : wg0InnerOff gi + 1 < innerLen gi := by interval_cases gi <;> decide
+  have htl1 : 1 < tailLen gi := by interval_cases gi <;> decide
+  unfold idxWg0VtEmptyW idxInner idxTail
+  rcases div_lt_or_eq_of_le hN hle with hlt | ⟨heq, hmle⟩
+  · have h1 : b₁ % N < N - 1 → headLen gi + b₁ % N * innerLen gi + (wg0InnerOff gi + 1) < tileLen gi N := fun hm => by
+      unfold tileLen
+      have : (b₁ % N + 1) * innerLen gi ≤ (N - 1) * innerLen gi := Nat.mul_le_mul_right _ (by omega)
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+    have h2 : headLen gi + (N - 1) * innerLen gi + 1 < tileLen gi N := by unfold tileLen; omega
+    split_ifs with c1 c2 c2
+    · have := mul_le_tile_lt (off₁ := headLen gi + b₁ % N * innerLen gi + (wg0InnerOff gi + 1))
+        (off₂ := headLen gi + b₂ % N * innerLen gi + (wg0InnerOff gi + 1)) hlt (h1 c1); omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + b₁ % N * innerLen gi + (wg0InnerOff gi + 1))
+        (off₂ := headLen gi + (N - 1) * innerLen gi + 1) hlt (h1 c1); omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + (N - 1) * innerLen gi + 1)
+        (off₂ := headLen gi + b₂ % N * innerLen gi + (wg0InnerOff gi + 1)) hlt h2; omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + (N - 1) * innerLen gi + 1)
+        (off₂ := headLen gi + (N - 1) * innerLen gi + 1) hlt h2; omega
+  · rw [heq]; split_ifs with c1 c2 c2
+    · have : b₁ % N * innerLen gi ≤ b₂ % N * innerLen gi := Nat.mul_le_mul_right _ hmle; omega
+    · have : (b₁ % N + 1) * innerLen gi ≤ (N - 1) * innerLen gi := Nat.mul_le_mul_right _ (by omega)
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+    · omega
+    · omega
+
+theorem idxConsKFullW_le {gi N b₁ b₂ : Nat} (hgi1 : 3 ≤ gi) (hgi2 : gi < 9) (hN : 1 ≤ N) (hle : b₁ ≤ b₂) :
+    idxConsKFullW gi N b₁ ≤ idxConsKFullW gi N b₂ := by
+  have hm1 := Nat.mod_lt b₁ (by omega : 0 < N)
+  have hm2 := Nat.mod_lt b₂ (by omega : 0 < N)
+  have hhd : 1 < headLen gi := by interval_cases gi <;> decide
+  have hin : 0 < innerLen gi := by interval_cases gi <;> decide
+  have htl : 0 < tailLen gi := by interval_cases gi <;> decide
+  unfold idxConsKFullW idxHead idxInner
+  rcases div_lt_or_eq_of_le hN hle with hlt | ⟨heq, hmle⟩
+  · have h1 : 1 < tileLen gi N := by unfold tileLen; omega
+    have h2 : b₁ % N ≠ 0 → headLen gi + (b₁ % N - 1) * innerLen gi + 0 < tileLen gi N := fun hne => by
+      unfold tileLen
+      have : (b₁ % N - 1 + 1) * innerLen gi ≤ (N - 1) * innerLen gi := Nat.mul_le_mul_right _ (by omega)
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+    split_ifs with c1 c2 c2
+    · have := mul_le_tile_lt (off₁ := 1) (off₂ := 1) hlt h1; omega
+    · have := mul_le_tile_lt (off₁ := 1) (off₂ := headLen gi + (b₂ % N - 1) * innerLen gi + 0) hlt h1; omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + (b₁ % N - 1) * innerLen gi + 0) (off₂ := 1) hlt (h2 c1); omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + (b₁ % N - 1) * innerLen gi + 0)
+        (off₂ := headLen gi + (b₂ % N - 1) * innerLen gi + 0) hlt (h2 c1); omega
+  · rw [heq]; split_ifs
+    · omega
+    · omega
+    · omega
+    · have : (b₁ % N - 1) * innerLen gi ≤ (b₂ % N - 1) * innerLen gi := Nat.mul_le_mul_right _ (by omega)
+      omega
+
+theorem idxConsVtFullW_le {gi N b₁ b₂ : Nat} (hgi1 : 3 ≤ gi) (hgi2 : gi < 9) (hN : 1 ≤ N) (hle : b₁ ≤ b₂) :
+    idxConsVtFullW gi N b₁ ≤ idxConsVtFullW gi N b₂ := by
+  have hm1 := Nat.mod_lt b₁ (by omega : 0 < N)
+  have hm2 := Nat.mod_lt b₂ (by omega : 0 < N)
+  have hin : 4 < innerLen gi := by interval_cases gi <;> decide
+  have htl : 1 < tailLen gi := by interval_cases gi <;> decide
+  unfold idxConsVtFullW idxInner idxTail
+  rcases div_lt_or_eq_of_le hN hle with hlt | ⟨heq, hmle⟩
+  · have h1 : b₁ % N < N - 1 → headLen gi + b₁ % N * innerLen gi + 4 < tileLen gi N := fun hm => by
+      unfold tileLen
+      have : (b₁ % N + 1) * innerLen gi ≤ (N - 1) * innerLen gi := Nat.mul_le_mul_right _ (by omega)
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+    have h2 : headLen gi + (N - 1) * innerLen gi + 1 < tileLen gi N := by unfold tileLen; omega
+    split_ifs with c1 c2 c2
+    · have := mul_le_tile_lt (off₁ := headLen gi + b₁ % N * innerLen gi + 4)
+        (off₂ := headLen gi + b₂ % N * innerLen gi + 4) hlt (h1 c1); omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + b₁ % N * innerLen gi + 4)
+        (off₂ := headLen gi + (N - 1) * innerLen gi + 1) hlt (h1 c1); omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + (N - 1) * innerLen gi + 1)
+        (off₂ := headLen gi + b₂ % N * innerLen gi + 4) hlt h2; omega
+    · have := mul_le_tile_lt (off₁ := headLen gi + (N - 1) * innerLen gi + 1)
+        (off₂ := headLen gi + (N - 1) * innerLen gi + 1) hlt h2; omega
+  · rw [heq]; split_ifs with c1 c2 c2
+    · have : b₁ % N * innerLen gi ≤ b₂ % N * innerLen gi := Nat.mul_le_mul_right _ hmle; omega
+    · have : (b₁ % N + 1) * innerLen gi ≤ (N - 1) * innerLen gi := Nat.mul_le_mul_right _ (by omega)
+      rw [Nat.add_mul, Nat.one_mul] at this; omega
+    · omega
+    · omega
+
+-- Exact-round hop lemmas (no WellNumbered/RoundPrev needed!)
+theorem hop_vEmpty_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ amt p₂ b₁ b₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (hb₁ : b₁ < P.T * P.N) (hb₂ : b₂ < P.T * P.N) (hlt : b₁ < b₂) (hpar : b₁ % 2 = b₂ % 2)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib (Fwd2D.oVEmpty (b₁ % 2)) amt) ((b₁ / 2 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts 0 (idxT0VEmptyW P.N b₂) tag₂ (.waitParity (Fwd2D.oVEmpty (b₂ % 2)) p₂) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have hb12 : b₁ + 2 ≤ b₂ := by omega
+  have hb12Lt : b₁ + 2 < P.T * P.N := by omega
+  have ⟨hk, hm, hbm⟩ := batch_decomp P.hN_pos hb12Lt
+  have hpar12 : (b₁ + 2) % 2 = b₁ % 2 := by omega
+  have hdiv12 : (((b₁ + 2) / 2 : Nat) : ℤ) - 1 = ((b₁ / 2 : Nat) : ℤ) := by omega
+  have hidxLe := idxT0VEmptyW_le P.hN_pos hb12
+  by_cases hm0 : (b₁ + 2) % P.N = 0
+  · have hmul : (b₁ + 2) / P.N * P.N = b₁ + 2 := by omega
+    have eM := ev_t0_head_vEmptyW hT hk
+    rw [hmul, hpar12] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+    have hidxEq : idxT0VEmptyW P.N (b₁ + 2) = idxHead 0 P.N ((b₁ + 2) / P.N) 0 := by simp [idxT0VEmptyW, hm0]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+  · have hm' : (b₁ + 2) % P.N - 1 < P.N - 1 := by omega
+    have hmul : (b₁ + 2) / P.N * P.N + ((b₁ + 2) % P.N - 1) + 1 = b₁ + 2 := by omega
+    have eM := ev_t0_inner_vEmptyW hT hk hm'
+    rw [hmul, hpar12] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+    have hidxEq : idxT0VEmptyW P.N (b₁ + 2) = idxInner 0 P.N ((b₁ + 2) / P.N) ((b₁ + 2) % P.N - 1) 0 := by
+      simp [idxT0VEmptyW, hm0]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+
+theorem hop_kEmpty_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ amt p₂ b₁ b₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (hb₁ : b₁ < P.T * P.N) (hb₂ : b₂ < P.T * P.N) (hlt : b₁ < b₂) (hpar : b₁ % 2 = b₂ % 2)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib (Fwd2D.oKEmpty (b₁ % 2)) amt) ((b₁ / 2 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts 0 (idxT0KEmptyW P.N b₂) tag₂ (.waitParity (Fwd2D.oKEmpty (b₂ % 2)) p₂) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have hb12 : b₁ + 2 ≤ b₂ := by omega
+  have hb12Lt : b₁ + 2 < P.T * P.N := by omega
+  have ⟨hk, hm, hbm⟩ := batch_decomp P.hN_pos hb12Lt
+  have hpar12 : (b₁ + 2) % 2 = b₁ % 2 := by omega
+  have hidxLe := idxT0KEmptyW_le P.hN_pos hb12
+  by_cases hm0 : (b₁ + 2) % P.N = 0
+  · have hmul : (b₁ + 2) / P.N * P.N = b₁ + 2 := by omega
+    have eM := ev_t0_head_kEmptyW hT hk
+    rw [hmul, hpar12] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+    have hidxEq : idxT0KEmptyW P.N (b₁ + 2) = idxHead 0 P.N ((b₁ + 2) / P.N) 3 := by simp [idxT0KEmptyW, hm0]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+  · have hm' : (b₁ + 2) % P.N - 1 < P.N - 1 := by omega
+    have hmul : (b₁ + 2) / P.N * P.N + ((b₁ + 2) % P.N - 1) + 1 = b₁ + 2 := by omega
+    have eM := ev_t0_inner_kEmptyW hT hk hm'
+    rw [hmul, hpar12] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+    have hidxEq : idxT0KEmptyW P.N (b₁ + 2) = idxInner 0 P.N ((b₁ + 2) / P.N) ((b₁ + 2) % P.N - 1) 3 := by
+      simp [idxT0KEmptyW, hm0]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+
+theorem hop_vFull_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ t₂ amt p₂ b₁ b₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (ht₂ : t₂ < 128) (hb₁ : b₁ < P.T * P.N) (hle : b₁ ≤ b₂)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib (Fwd2D.oVFull (b₁ % 2)) amt) ((b₁ / 2 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts t₂ (idxWg0VFullW (groupIdxOfTid t₂) P.N b₂) tag₂ (.waitParity (Fwd2D.oVFull (b₂ % 2)) p₂) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have ⟨hk, hm, hbm⟩ := batch_decomp P.hN_pos hb₁
+  have hgi := groupIdxOfTid_wg0 ht₂
+  have hidxLe := idxWg0VFullW_le hgi P.hN_pos hle
+  by_cases hlt : b₁ % P.N < P.N - 1
+  · have eM := ev_wg0_inner_vFullW hT ht₂ hk hlt
+    rw [hbm] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+    have hidxEq : idxWg0VFullW (groupIdxOfTid t₂) P.N b₁ = idxInner (groupIdxOfTid t₂) P.N (b₁ / P.N) (b₁ % P.N) (wg0InnerOff (groupIdxOfTid t₂)) := by
+      simp [idxWg0VFullW, hlt]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+  · have hmeq : b₁ % P.N = P.N - 1 := by omega
+    have hbm' : b₁ / P.N * P.N + (P.N - 1) = b₁ := by omega
+    have eM := ev_wg0_tail_vFullW hT ht₂ hk
+    rw [hbm'] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+    have hidxEq : idxWg0VFullW (groupIdxOfTid t₂) P.N b₁ = idxTail (groupIdxOfTid t₂) P.N (b₁ / P.N) 0 := by
+      simp [idxWg0VFullW, hlt]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+
+theorem hop_vtEmpty_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ t₂ amt p₂ b₁ b₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (ht₂ : t₂ < 128) (hb₁ : b₁ < P.T * P.N) (hb₂ : b₂ < P.T * P.N) (hlt : b₁ < b₂) (hpar : b₁ % 2 = b₂ % 2)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib (Fwd2D.oVtEmpty (b₁ % 2)) amt) ((b₁ / 2 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts t₂ (idxWg0VtEmptyW (groupIdxOfTid t₂) P.N b₂) tag₂ (.waitParity (Fwd2D.oVtEmpty (b₂ % 2)) p₂) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have hb12 : b₁ + 2 ≤ b₂ := by omega
+  have hb12Lt : b₁ + 2 < P.T * P.N := by omega
+  have ⟨hk, hm, hbm⟩ := batch_decomp P.hN_pos hb12Lt
+  have hgi := groupIdxOfTid_wg0 ht₂
+  have hpar12 : (b₁ + 2) % 2 = b₁ % 2 := by omega
+  have hidxLe := idxWg0VtEmptyW_le hgi P.hN_pos hb12
+  by_cases hltN : (b₁ + 2) % P.N < P.N - 1
+  · have eM := ev_wg0_inner_vtEmptyW hT ht₂ hk hltN
+    rw [hbm, hpar12] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+    have hidxEq : idxWg0VtEmptyW (groupIdxOfTid t₂) P.N (b₁ + 2) =
+        idxInner (groupIdxOfTid t₂) P.N ((b₁ + 2) / P.N) ((b₁ + 2) % P.N) (wg0InnerOff (groupIdxOfTid t₂) + 1) := by
+      simp [idxWg0VtEmptyW, hltN]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+  · have hmeq : (b₁ + 2) % P.N = P.N - 1 := by omega
+    have hbm' : (b₁ + 2) / P.N * P.N + (P.N - 1) = b₁ + 2 := by omega
+    have eM := ev_wg0_tail_vtEmptyW hT ht₂ hk
+    rw [hbm', hpar12] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+    have hidxEq : idxWg0VtEmptyW (groupIdxOfTid t₂) P.N (b₁ + 2) = idxTail (groupIdxOfTid t₂) P.N ((b₁ + 2) / P.N) 1 := by
+      simp [idxWg0VtEmptyW, hltN]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+
+theorem hop_kFull_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ t₂ amt p₂ b₁ b₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (ht₂Lo : 128 ≤ t₂) (ht₂Hi : t₂ < 384) (hwg2 : 256 ≤ t₂ → b₂ % P.N = 0)
+    (hb₁ : b₁ < P.T * P.N) (hle : b₁ ≤ b₂)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib (Fwd2D.oKFull (b₁ % 2)) amt) ((b₁ / 2 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts t₂ (idxConsKFullW (groupIdxOfTid t₂) P.N b₂) tag₂ (.waitParity (Fwd2D.oKFull (b₂ % 2)) p₂) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have ⟨hk, hm, hbm⟩ := batch_decomp P.hN_pos hb₁
+  have ⟨hgi1, hgi2⟩ := groupIdxOfTid_cons ht₂Lo ht₂Hi
+  have hidxLe := idxConsKFullW_le hgi1 hgi2 P.hN_pos hle
+  by_cases hm0 : b₁ % P.N = 0
+  · have hmul : b₁ / P.N * P.N = b₁ := by omega
+    have eM := ev_cons_head_kFullW hT ht₂Lo ht₂Hi hk
+    rw [hmul] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel ht₂Hi (Or.inl ⟨_, rfl⟩) rfl
+    have hidxEq : idxConsKFullW (groupIdxOfTid t₂) P.N b₁ = idxHead (groupIdxOfTid t₂) P.N (b₁ / P.N) 1 := by
+      simp [idxConsKFullW, hm0]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+  · have hm' : b₁ % P.N - 1 < P.N - 1 := by omega
+    have hmul : b₁ / P.N * P.N + (b₁ % P.N - 1) + 1 = b₁ := by omega
+    by_cases hwg1 : t₂ < 256
+    · have eM := ev_wg1_inner_kFullW hT ht₂Lo hwg1 hk hm'
+      rw [hmul] at eM
+      have hhop := evInfo_hop_eq e₁ eM hrel ht₂Hi (Or.inl ⟨_, rfl⟩) rfl
+      have hidxEq : idxConsKFullW (groupIdxOfTid t₂) P.N b₁ = idxInner (groupIdxOfTid t₂) P.N (b₁ / P.N) (b₁ % P.N - 1) 0 := by
+        simp [idxConsKFullW, hm0]
+      rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+      · rw [← heq]; exact hhop
+      · exact hhop.trans hpr
+    · have ht₂Wg2 : 256 ≤ t₂ := by omega
+      have hb2Mod := hwg2 ht₂Wg2
+      have hdivLt : b₁ / P.N < b₂ / P.N := by
+        rcases div_lt_or_eq_of_le P.hN_pos hle with h | ⟨_, _⟩
+        · exact h
+        · omega
+      have eW1 := ev_wg1_inner_kFullW hT (t := 128) (by omega) (by omega) hk hm'
+      rw [hmul] at eW1
+      have eC10 := ev_t128_inner_bar10C hT hk hm'
+      have eW10 := ev_wg2_inner_bar10W hT ht₂Wg2 ht₂Hi hk hm'
+      have hb1 := evInfo_hop_eq e₁ eW1 hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+      have hb2 := evInfo_prog_lt eW1 eC10 (by unfold groupIdxOfTid; simp)
+      have hb3 := evInfo_hop_eq eC10 eW10 rfl ht₂Hi (Or.inr rfl) rfl
+      have hidxLt : idxInner (groupIdxOfTid t₂) P.N (b₁ / P.N) (b₁ % P.N - 1) 1 < idxConsKFullW (groupIdxOfTid t₂) P.N b₂ := by
+        simp only [idxConsKFullW, hb2Mod, ↓reduceIte, idxInner, idxHead]
+        have ⟨g1, g2⟩ := groupIdxOfTid_wg2 ht₂Wg2 ht₂Hi
+        have hin : 1 < innerLen (groupIdxOfTid t₂) := by generalize groupIdxOfTid t₂ = g at g1 g2; interval_cases g <;> decide
+        have htl : 0 < tailLen (groupIdxOfTid t₂) := by generalize groupIdxOfTid t₂ = g at g1 g2; interval_cases g <;> decide
+        have hoff : headLen (groupIdxOfTid t₂) + (b₁ % P.N - 1) * innerLen (groupIdxOfTid t₂) + 1 < tileLen (groupIdxOfTid t₂) P.N := by
+          unfold tileLen
+          have : (b₁ % P.N - 1 + 1) * innerLen (groupIdxOfTid t₂) ≤ (P.N - 1) * innerLen (groupIdxOfTid t₂) :=
+            Nat.mul_le_mul_right _ (by omega)
+          rw [Nat.add_mul, Nat.one_mul] at this; omega
+        have := mul_le_tile_lt (off₁ := headLen (groupIdxOfTid t₂) + (b₁ % P.N - 1) * innerLen (groupIdxOfTid t₂) + 1) (off₂ := 1) hdivLt hoff
+        omega
+      exact ((hb1.trans hb2).trans hb3).trans (evInfo_prog_lt eW10 e₂ hidxLt)
+
+theorem hop_vtFull_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ t₂ amt p₂ b₁ b₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (ht₂Lo : 128 ≤ t₂) (ht₂Hi : t₂ < 384) (hwg2 : 256 ≤ t₂ → b₂ % P.N = P.N - 1)
+    (hb₁ : b₁ < P.T * P.N) (hle : b₁ ≤ b₂)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib (Fwd2D.oVtFull (b₁ % 2)) amt) ((b₁ / 2 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts t₂ (idxConsVtFullW (groupIdxOfTid t₂) P.N b₂) tag₂ (.waitParity (Fwd2D.oVtFull (b₂ % 2)) p₂) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have ⟨hk, hm, hbm⟩ := batch_decomp P.hN_pos hb₁
+  have ⟨hgi1, hgi2⟩ := groupIdxOfTid_cons ht₂Lo ht₂Hi
+  have hidxLe := idxConsVtFullW_le hgi1 hgi2 P.hN_pos hle
+  by_cases hlt : b₁ % P.N < P.N - 1
+  · by_cases hwg1 : t₂ < 256
+    · have eM := ev_wg1_inner_vtFullW hT ht₂Lo hwg1 hk hlt
+      rw [hbm] at eM
+      have hhop := evInfo_hop_eq e₁ eM hrel ht₂Hi (Or.inl ⟨_, rfl⟩) rfl
+      have hidxEq : idxConsVtFullW (groupIdxOfTid t₂) P.N b₁ = idxInner (groupIdxOfTid t₂) P.N (b₁ / P.N) (b₁ % P.N) 4 := by
+        simp [idxConsVtFullW, hlt]
+      rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+      · rw [← heq]; exact hhop
+      · exact hhop.trans hpr
+    · have ht₂Wg2 : 256 ≤ t₂ := by omega
+      have hb2Mod := hwg2 ht₂Wg2
+      have hdivLe : b₁ / P.N ≤ b₂ / P.N := Nat.div_le_div_right hle
+      have eW1 := ev_wg1_inner_vtFullW hT (t := 128) (by omega) (by omega) hk hlt
+      rw [hbm] at eW1
+      have eC10 := ev_t128_inner_bar10C hT hk hlt
+      have eW10 := ev_wg2_inner_bar10W hT ht₂Wg2 ht₂Hi hk hlt
+      have hb1 := evInfo_hop_eq e₁ eW1 hrel (by omega) (Or.inl ⟨_, rfl⟩) rfl
+      have hb2 := evInfo_prog_lt eW1 eC10 (by unfold groupIdxOfTid; simp)
+      have hb3 := evInfo_hop_eq eC10 eW10 rfl ht₂Hi (Or.inr rfl) rfl
+      have hidxLt : idxInner (groupIdxOfTid t₂) P.N (b₁ / P.N) (b₁ % P.N) 1 < idxConsVtFullW (groupIdxOfTid t₂) P.N b₂ := by
+        have hnotLt : ¬(b₂ % P.N < P.N - 1) := by omega
+        simp only [idxConsVtFullW, hnotLt, ↓reduceIte, idxInner, idxTail]
+        have ⟨g1, g2⟩ := groupIdxOfTid_wg2 ht₂Wg2 ht₂Hi
+        have hin : 1 < innerLen (groupIdxOfTid t₂) := by generalize groupIdxOfTid t₂ = g at g1 g2; interval_cases g <;> decide
+        have h1 : (b₁ / P.N) * tileLen (groupIdxOfTid t₂) P.N ≤ (b₂ / P.N) * tileLen (groupIdxOfTid t₂) P.N :=
+          Nat.mul_le_mul_right _ hdivLe
+        have h2 : (b₁ % P.N + 1) * innerLen (groupIdxOfTid t₂) ≤ (P.N - 1) * innerLen (groupIdxOfTid t₂) :=
+          Nat.mul_le_mul_right _ (by omega)
+        rw [Nat.add_mul, Nat.one_mul] at h2; omega
+      exact ((hb1.trans hb2).trans hb3).trans (evInfo_prog_lt eW10 e₂ hidxLt)
+  · have hmeq : b₁ % P.N = P.N - 1 := by omega
+    have hbm' : b₁ / P.N * P.N + (P.N - 1) = b₁ := by omega
+    have eM := ev_cons_tail_vtFullW hT ht₂Lo ht₂Hi hk
+    rw [hbm'] at eM
+    have hhop := evInfo_hop_eq e₁ eM hrel ht₂Hi (Or.inl ⟨_, rfl⟩) rfl
+    have hidxEq : idxConsVtFullW (groupIdxOfTid t₂) P.N b₁ = idxTail (groupIdxOfTid t₂) P.N (b₁ / P.N) 1 := by
+      simp [idxConsVtFullW, hlt]
+    rcases evInfo_prog_le eM e₂ (by rw [← hidxEq]; exact hidxLe) with heq | hpr
+    · rw [← heq]; exact hhop
+    · exact hhop.trans hpr
+
+theorem hop_qFull_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ t₂ amt p₂ k₁ k₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (ht₂Lo : 128 ≤ t₂) (ht₂Hi : t₂ < 384) (hk₁ : k₁ < P.T) (hle : k₁ ≤ k₂)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib Fwd2D.oQFull amt) (k₁ : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts t₂ (idxHead (groupIdxOfTid t₂) P.N k₂ 0) tag₂ (.waitParity Fwd2D.oQFull p₂) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have eM := ev_cons_head_qFullW hT ht₂Lo ht₂Hi hk₁
+  have hhop := evInfo_hop_eq e₁ eM hrel ht₂Hi (Or.inl ⟨_, rfl⟩) rfl
+  have hleIdx : idxHead (groupIdxOfTid t₂) P.N k₁ 0 ≤ idxHead (groupIdxOfTid t₂) P.N k₂ 0 := by
+    unfold idxHead; have := Nat.mul_le_mul_right (tileLen (groupIdxOfTid t₂) P.N) hle; omega
+  rcases evInfo_prog_le eM e₂ hleIdx with heq | hpr
+  · rw [← heq]; exact hhop
+  · exact hhop.trans hpr
+
+theorem hop_bar8_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ amt k₁ k₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (hk₂ : k₂ < P.T) (hlt : k₁ < k₂)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib Fwd2D.oBar8 amt) ((k₁ + 1 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts 0 (idxHead 0 P.N k₂ 7) tag₂ (.waitRound Fwd2D.oBar8) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have eM := ev_t0_head_bar8W hT (k := k₁ + 1) (by omega)
+  have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inr rfl) rfl
+  have hleIdx : idxHead 0 P.N (k₁ + 1) 7 ≤ idxHead 0 P.N k₂ 7 := by
+    unfold idxHead; have := Nat.mul_le_mul_right (tileLen 0 P.N) (show k₁ + 1 ≤ k₂ by omega); omega
+  rcases evInfo_prog_le eM e₂ hleIdx with heq | hpr
+  · rw [← heq]; exact hhop
+  · exact hhop.trans hpr
+
+theorem hop_barO_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ t₂ amt p₂ k₁ k₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (ht₂ : t₂ < 128) (hk₂ : k₂ < P.T) (hlt : k₁ < k₂)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib Fwd2D.oBarO amt) (k₁ : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts t₂ (idxHead (groupIdxOfTid t₂) P.N k₂ (wg0BarOIdx (groupIdxOfTid t₂))) tag₂ (.waitParity Fwd2D.oBarO p₂) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have eM := ev_wg0_head_barOW hT ht₂ (k := k₁ + 1) (by omega)
+  have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inl ⟨_, rfl⟩) (by omega)
+  have hleIdx : idxHead (groupIdxOfTid t₂) P.N (k₁ + 1) (wg0BarOIdx (groupIdxOfTid t₂)) ≤
+      idxHead (groupIdxOfTid t₂) P.N k₂ (wg0BarOIdx (groupIdxOfTid t₂)) := by
+    unfold idxHead; have := Nat.mul_le_mul_right (tileLen (groupIdxOfTid t₂) P.N) (show k₁ + 1 ≤ k₂ by omega); omega
+  rcases evInfo_prog_le eM e₂ hleIdx with heq | hpr
+  · rw [← heq]; exact hhop
+  · exact hhop.trans hpr
+
+theorem hop_bar1_2k_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ t₂ amt k₁ k₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (ht₂Lo : 128 ≤ t₂) (ht₂Hi : t₂ < 384) (hk₁ : k₁ < P.T) (hle : k₁ ≤ k₂)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib Fwd2D.oBar1 amt) ((2 * k₁ : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts t₂ (idxTail (groupIdxOfTid t₂) P.N k₂ 6) tag₂ (.waitRound Fwd2D.oBar1) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have eM := ev_cons_tail_bar1W_2k hT ht₂Lo ht₂Hi hk₁
+  have hhop := evInfo_hop_eq e₁ eM hrel ht₂Hi (Or.inr rfl) rfl
+  have hleIdx : idxTail (groupIdxOfTid t₂) P.N k₁ 6 ≤ idxTail (groupIdxOfTid t₂) P.N k₂ 6 := by
+    unfold idxTail; have := Nat.mul_le_mul_right (tileLen (groupIdxOfTid t₂) P.N) hle; omega
+  rcases evInfo_prog_le eM e₂ hleIdx with heq | hpr
+  · rw [← heq]; exact hhop
+  · exact hhop.trans hpr
+
+theorem hop_bar1_2k1_le (hT : TaggedEq P L cid M₀ cuts)
+    {tid₁ idx₁ amt k₁ k₂ : Nat} {tag₁ tag₂ : SyncActTag} {n₂ : ℤ}
+    (hk₁ : k₁ < P.T) (hle : k₁ ≤ k₂)
+    (e₁ : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.contrib Fwd2D.oBar1 amt) ((2 * k₁ + 1 : Nat) : ℤ))
+    (hrel : tag₁.releasing = true)
+    (e₂ : EvInfo L cid M₀ cuts 352 (idxTail 7 P.N k₂ 9) tag₂ (.waitRound Fwd2D.oBar1) n₂) :
+    MemBefore L cid M₀ cuts e₁.ev e₂.ev := by
+  have eM := ev_t352_tail_bar1W_2k1 hT hk₁
+  have hhop := evInfo_hop_eq e₁ eM hrel (by omega) (Or.inr rfl) rfl
+  have hleIdx : idxTail 7 P.N k₁ 9 ≤ idxTail 7 P.N k₂ 9 := by
+    unfold idxTail; have := Nat.mul_le_mul_right (tileLen 7 P.N) hle; omega
+  rcases evInfo_prog_le eM e₂ hleIdx with heq | hpr
+  · rw [← heq]; exact hhop
+  · exact hhop.trans hpr
+
+/-! ### Reusable Multi-Hop HB Chain Combinators (All 6 Buffer Families) -/
+
 -- 1. V[s]: t=0 wait oVFull[s](b/2) -> t=0 contrib oVEmpty[s](b/2) for any batch b < T * N
 theorem before_vFullW_t0_vEmptyC (hT : TaggedEq P L cid M₀ cuts)
     {k : Nat} (hk : k < P.T) {m : Nat} (hm : m < P.N) :
     let b := k * P.N + m
-    ∃ (tid₁ idx₁ tid₂ idx₂ : Nat) (tag₁ tag₂ : SyncActTag) (p : Nat),
-      ∃ (eW : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.waitParity (Fwd2D.oVFull (b % 2)) p) ((b / 2 : Nat) : ℤ))
-        (eC : EvInfo L cid M₀ cuts tid₂ idx₂ tag₂ (.contrib (Fwd2D.oVEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ)),
-        (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) eW.ev eC.ev := by
+    ∃ (idx₁ idx₂ : Nat) (tag₁ tag₂ : SyncActTag) (p : Nat),
+      tag₂.releasing = true ∧
+      ∃ (eW : EvInfo L cid M₀ cuts 0 idx₁ tag₁ (.waitParity (Fwd2D.oVFull (b % 2)) p) ((b / 2 : Nat) : ℤ))
+        (eC : EvInfo L cid M₀ cuts 0 idx₂ tag₂ (.contrib (Fwd2D.oVEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ)),
+        MemBefore L cid M₀ cuts eW.ev eC.ev := by
   by_cases hlt : m < P.N - 1
-  · refine ⟨0, _, 0, _, _, _, _, ev_wg0_inner_vFullW hT (t := 0) (by omega) hk hlt,
+  · refine ⟨_, _, _, _, _, rfl, ev_wg0_inner_vFullW hT (t := 0) (by omega) hk hlt,
             ev_t0_inner_vEmptyC hT hk hlt, ?_⟩
     exact evInfo_prog_lt _ _ (by unfold idxInner groupIdxOfTid wg0InnerOff; simp)
   · have hmeq : m = P.N - 1 := by omega
     subst hmeq
-    refine ⟨0, _, 0, _, _, _, _, ev_wg0_tail_vFullW hT (t := 0) (by omega) hk,
+    refine ⟨_, _, _, _, _, rfl, ev_wg0_tail_vFullW hT (t := 0) (by omega) hk,
             ev_t0_tail_vEmptyC hT hk, ?_⟩
     exact evInfo_prog_lt _ _ (by unfold idxTail groupIdxOfTid; simp)
 
@@ -1790,21 +2390,22 @@ theorem before_vFullW_t0_vEmptyC (hT : TaggedEq P L cid M₀ cuts)
 theorem before_kFullW_t128_kEmptyC (hT : TaggedEq P L cid M₀ cuts)
     {k : Nat} (hk : k < P.T) {m : Nat} (hm : m < P.N) :
     let b := k * P.N + m
-    ∃ (tid₁ idx₁ tid₂ idx₂ : Nat) (tag₁ tag₂ : SyncActTag) (p : Nat),
-      ∃ (eW : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.waitParity (Fwd2D.oKFull (b % 2)) p) ((b / 2 : Nat) : ℤ))
-        (eC : EvInfo L cid M₀ cuts tid₂ idx₂ tag₂ (.contrib (Fwd2D.oKEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ)),
-        (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) eW.ev eC.ev := by
+    ∃ (idx₁ idx₂ : Nat) (tag₁ tag₂ : SyncActTag) (p : Nat),
+      tag₂.releasing = true ∧
+      ∃ (eW : EvInfo L cid M₀ cuts 128 idx₁ tag₁ (.waitParity (Fwd2D.oKFull (b % 2)) p) ((b / 2 : Nat) : ℤ))
+        (eC : EvInfo L cid M₀ cuts 128 idx₂ tag₂ (.contrib (Fwd2D.oKEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ)),
+        MemBefore L cid M₀ cuts eW.ev eC.ev := by
   by_cases hm0 : m = 0
   · subst hm0
     have h0 : k * P.N + 0 = k * P.N := Nat.add_zero _
     rw [h0]
-    refine ⟨128, _, 128, _, _, _, _, ev_cons_head_kFullW hT (t := 128) (by omega) (by omega) hk,
+    refine ⟨_, _, _, _, _, rfl, ev_cons_head_kFullW hT (t := 128) (by omega) (by omega) hk,
             ev_t128_head_kEmptyC hT hk, ?_⟩
     exact evInfo_prog_lt _ _ (by unfold idxHead groupIdxOfTid; simp)
   · have hm1 : m - 1 < P.N - 1 := by omega
     have hbm : k * P.N + m = k * P.N + (m - 1) + 1 := by omega
     rw [hbm]
-    refine ⟨128, _, 128, _, _, _, _, ev_wg1_inner_kFullW hT (t := 128) (by omega) (by omega) hk hm1,
+    refine ⟨_, _, _, _, _, rfl, ev_wg1_inner_kFullW hT (t := 128) (by omega) (by omega) hk hm1,
             ev_t128_inner_kEmptyC hT hk hm1, ?_⟩
     exact evInfo_prog_lt _ _ (by unfold idxInner groupIdxOfTid; simp)
 
@@ -1812,48 +2413,51 @@ theorem before_kFullW_t128_kEmptyC (hT : TaggedEq P L cid M₀ cuts)
 theorem before_vtFullW_t128_vtEmptyC (hT : TaggedEq P L cid M₀ cuts)
     {k : Nat} (hk : k < P.T) {m : Nat} (hm : m < P.N) :
     let b := k * P.N + m
-    ∃ (tid₁ idx₁ tid₂ idx₂ : Nat) (tag₁ tag₂ : SyncActTag) (p : Nat),
-      ∃ (eW : EvInfo L cid M₀ cuts tid₁ idx₁ tag₁ (.waitParity (Fwd2D.oVtFull (b % 2)) p) ((b / 2 : Nat) : ℤ))
-        (eC : EvInfo L cid M₀ cuts tid₂ idx₂ tag₂ (.contrib (Fwd2D.oVtEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ)),
-        (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts) eW.ev eC.ev := by
+    ∃ (idx₁ idx₂ : Nat) (tag₁ tag₂ : SyncActTag) (p : Nat),
+      tag₂.releasing = true ∧
+      ∃ (eW : EvInfo L cid M₀ cuts 128 idx₁ tag₁ (.waitParity (Fwd2D.oVtFull (b % 2)) p) ((b / 2 : Nat) : ℤ))
+        (eC : EvInfo L cid M₀ cuts 128 idx₂ tag₂ (.contrib (Fwd2D.oVtEmpty (b % 2)) 1) ((b / 2 : Nat) : ℤ)),
+        MemBefore L cid M₀ cuts eW.ev eC.ev := by
   by_cases hlt : m < P.N - 1
-  · refine ⟨128, _, 128, _, _, _, _, ev_wg1_inner_vtFullW hT (t := 128) (by omega) (by omega) hk hlt,
+  · refine ⟨_, _, _, _, _, rfl, ev_wg1_inner_vtFullW hT (t := 128) (by omega) (by omega) hk hlt,
             ev_cons_inner_vtEmptyC hT (t := 128) (by omega) (by omega) hk hlt, ?_⟩
     exact evInfo_prog_lt _ _ (by unfold idxInner groupIdxOfTid consInnerVtEmptyIdx; simp)
   · have hmeq : m = P.N - 1 := by omega
     subst hmeq
-    refine ⟨128, _, 128, _, _, _, _, ev_cons_tail_vtFullW hT (t := 128) (by omega) (by omega) hk,
+    refine ⟨_, _, _, _, _, rfl, ev_cons_tail_vtFullW hT (t := 128) (by omega) (by omega) hk,
             ev_cons_tail_vtEmptyC hT (t := 128) (by omega) (by omega) hk, ?_⟩
     exact evInfo_prog_lt _ _ (by unfold idxTail groupIdxOfTid; simp)
 
 -- 4. Q: tid=128 wait oQFull k -> tid=128 contrib oBar8 (k+1)
 theorem before_qFullW_t128_bar8C (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
-    (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts)
+    MemBefore L cid M₀ cuts
       (ev_cons_head_qFullW hT (t := 128) (by omega) (by omega) hk).ev
       (ev_cons_tail_bar8C hT (t := 128) (by omega) (by omega) hk).ev :=
   evInfo_prog_lt _ _ (by unfold idxHead idxTail groupIdxOfTid headLen; simp; omega)
 
 -- 5. O -> BarO bridge: t352 wait oBar1 (2*k+1) -> t352 contrib oBarO k
 theorem before_bar1W_t352_barOC (hT : TaggedEq P L cid M₀ cuts) {k : Nat} (hk : k < P.T) :
-    (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts)
+    MemBefore L cid M₀ cuts
       (ev_t352_tail_bar1W_2k1 hT hk).ev
       (ev_t352_tail_barOC hT hk).ev :=
   evInfo_prog_lt _ _ (by unfold idxTail; omega)
 
--- 6. BarO -> VtFull bridge on t=0: t0 head wait oBarO (k-1) -> t0 inner/tail contrib oVtFull
-theorem before_t0_barOW_vtFullC (hT : TaggedEq P L cid M₀ cuts)
-    {k : Nat} (hk : k < P.T) {m : Nat} (hm : m < P.N) :
+-- 6. BarO -> VtFull bridge on t=0: t0 head wait oBarO (k_w-1) -> t0 inner/tail contrib oVtFull (k*N+m) for k_w <= k
+theorem before_t0_barOW_vtFullC_le (hT : TaggedEq P L cid M₀ cuts)
+    {k_w k : Nat} (hkw : k_w < P.T) (hk : k < P.T) (hle : k_w ≤ k) {m : Nat} (hm : m < P.N) :
     let b := k * P.N + m
-    ∃ (idx₂ : Nat) (tag₂ : SyncActTag)
-      (eC : EvInfo L cid M₀ cuts 0 idx₂ tag₂ (.contrib (Fwd2D.oVtFull (b % 2)) 1) ((b / 2 : Nat) : ℤ)),
-      (dSum.syncModel L cid M₀ cuts).Before (dSum.syncPlan L cid M₀ cuts)
-        (ev_wg0_head_barOW hT (t := 0) (by omega) hk).ev eC.ev := by
+    ∃ (idx₂ : Nat) (tag₂ : SyncActTag),
+      tag₂.releasing = true ∧
+      ∃ (eC : EvInfo L cid M₀ cuts 0 idx₂ tag₂ (.contrib (Fwd2D.oVtFull (b % 2)) 1) ((b / 2 : Nat) : ℤ)),
+        MemBefore L cid M₀ cuts
+          (ev_wg0_head_barOW hT (t := 0) (by omega) hkw).ev eC.ev := by
+  have htk : k_w * tileLen 0 P.N ≤ k * tileLen 0 P.N := Nat.mul_le_mul_right _ hle
   by_cases hlt : m < P.N - 1
-  · refine ⟨_, _, ev_wg0_inner_vtFullC hT (t := 0) (by omega) hk hlt, ?_⟩
+  · refine ⟨_, _, rfl, ev_wg0_inner_vtFullC hT (t := 0) (by omega) hk hlt, ?_⟩
     exact evInfo_prog_lt _ _ (by unfold idxHead idxInner groupIdxOfTid wg0BarOIdx headLen wg0InnerOff; simp; omega)
   · have hmeq : m = P.N - 1 := by omega
     subst hmeq
-    refine ⟨_, _, ev_wg0_tail_vtFullC hT (t := 0) (by omega) hk, ?_⟩
+    refine ⟨_, _, rfl, ev_wg0_tail_vtFullC hT (t := 0) (by omega) hk, ?_⟩
     exact evInfo_prog_lt _ _ (by unfold idxHead idxTail groupIdxOfTid wg0BarOIdx headLen; simp; omega)
 
 end SyncBridges

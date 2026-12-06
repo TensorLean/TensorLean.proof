@@ -384,9 +384,11 @@ private theorem validIters_single_zero {cuts : CutVal} {L : Launch ℝ} {cid : D
 private theorem ordered_sub0_sub1 {cuts : CutVal} {L : Launch ℝ} {cid : Dim3} {M₀ : Mem ℝ}
     {a₁ a₂ : SharedAccessSummary} {t₁ t₂ : ℕ}
     (h1 : a₁.epoch.loopChain = [{ loopId := 63, depth := 0, trips := u6, startSubEpoch := 0, doneSubEpoch := 0, doneIterDelta := 0, doneCond := SymTerm.const 1, totalLoopBars := 1, orderInBody := a₁.epoch.topOrder, beforeInnerLoops := [], afterInnerLoops := [], leadingBarGuard? := none }])
-    (h2 : a₂.epoch.loopChain = [{ loopId := 63, depth := 0, trips := u6, startSubEpoch := 1, doneSubEpoch := 1, doneIterDelta := 0, doneCond := SymTerm.const 1, totalLoopBars := 1, orderInBody := a₂.epoch.topOrder, beforeInnerLoops := [], afterInnerLoops := [], leadingBarGuard? := none }]) :
+    (h2 : a₂.epoch.loopChain = [{ loopId := 63, depth := 0, trips := u6, startSubEpoch := 1, doneSubEpoch := 1, doneIterDelta := 0, doneCond := SymTerm.const 1, totalLoopBars := 1, orderInBody := a₂.epoch.topOrder, beforeInnerLoops := [], afterInnerLoops := [], leadingBarGuard? := none }])
+    (ha1 : a₁.async = false := by rfl) (ha2 : a₂.async = false := by rfl) :
     DrfSummary.EpochOrderedInCta cuts L cid M₀ a₁ t₁ [(0, 0)] a₂ t₂ [(0, 0)] := by
   right; right; left
+  refine ⟨ha1, ha2, ?_⟩
   rw [h1, h2]
   refine ⟨rfl, rfl, rfl, 0, 0, rfl, rfl, Or.inr (Or.inl ⟨?_, rfl, (by decide : (0 : ℕ) < 1)⟩)⟩
   simp [HoldsIn, SymTerm.evalVal]
@@ -1009,7 +1011,7 @@ theorem not_shared_drf_issue3195 :
       trivial hL mem3195_intFits hS pre_3195 hcuts ⟨by decide, by decide, by decide⟩
       1 0 [(0, 0)] 32 0 [(0, 1)] hocc1 hocc2 (by decide) with hord | hdisj
   · rcases hord with hord | ⟨_, hm, _⟩ | ⟨_, hm, _⟩
-    · rcases hord with h1 | h2 | hch | hgb1 | hgb2 | hte1 | hte2
+    · rcases hord with ⟨_, _, h1⟩ | ⟨_, _, h2⟩ | ⟨_, _, hch⟩ | ⟨_, _, hgb1⟩ | ⟨_, _, hgb2⟩ | hte1 | hte2
       · exact absurd h1 (by decide)
       · exact absurd h2 (by decide)
       · dsimp only [summary, DrfSummary.EpochOrderedChain] at hch

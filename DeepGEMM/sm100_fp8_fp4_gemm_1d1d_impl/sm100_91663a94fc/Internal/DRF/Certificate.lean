@@ -57,10 +57,10 @@ theorem shared_drf :
   cases ha₁ : summary.sharedAccesses[i]? with | none => trivial | some a₁ =>
   cases ha₂ : summary.sharedAccesses[j]? with | none => trivial | some a₂ =>
   intro hwr L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
-  have ⟨hE, hN, hG1, _, _, _⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
+  have ⟨hE, _, _, _, _, hW⟩ := cta_sync_six_conditions L M₀ sz s inp cuts cid hSafe hL hM hSpec hpre hcuts hcid
   have htm := htmaps_of_tmaBytesFit (cid := cid) (cuts := cuts) hSafe
   exact dgSm100Magic148_periodic_drf2DFast (paramOff := 8) (shlAmt := 4) (P := 6) (minHead := 1) (qMax := 4836674)
-    (by omega) (by omega) (by omega) (by norm_num) (Nat.lt_trans hcid.1 hL.2.2.1) htm hE hN hG1
+    (by omega) (by omega) (by omega) (by norm_num) (Nat.lt_trans hcid.1 hL.2.2.1) htm hE hW
     chkInactNoneDrf chkDrf_inact chkSyncRules_inact
     (fun ⟨i, hi⟩ => match i with | 0 => specDrf_n1 | 1 => specDrf_n2 | 2 => specDrf_n3 | 3 => specDrf_n4 | 4 => specDrf_n5 | 5 => specDrf_n6 | _ + 6 => by omega)
     (fun ⟨i, hi⟩ => match i with | 0 => shTopDrf_n1 | 1 => shTopDrf_n2 | 2 => shTopDrf_n3 | 3 => shTopDrf_n4 | 4 => shTopDrf_n5 | 5 => shTopDrf_n6 | _ + 6 => by omega)
